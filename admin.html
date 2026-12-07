@@ -1014,6 +1014,22 @@
       return (Number(num) || 0).toLocaleString('vi-VN') + ' đ';
     }
 
+    // Safe JSON fetcher (Chống crash khi Vercel trả về HTML error page)
+    async function safeFetchJson(url, options = {}) {
+      try {
+        const res = await fetch(url, options);
+        const ct = res.headers.get('content-type') || '';
+        if (ct.includes('application/json')) {
+          const data = await res.json();
+          return { ok: res.ok, status: res.status, data };
+        }
+        return { ok: false, status: res.status, error: `Invalid content-type: ${ct}` };
+      } catch (err) {
+        return { ok: false, status: 0, error: err.message };
+      }
+    }
+
+
     // Alert helper
     function showGlobalAlert(msg, type = 'info') {
       globalAlert.className = 'mb-4 p-3.5 rounded-xl text-xs font-medium border flex items-start space-x-2.5';
@@ -1155,51 +1171,53 @@
     // 4. TAB 1: BÁN PHIẾU LOGIC (SMART LOOKUP)
     async function lookupEmployee(genId) {
       const cleanId = String(genId || '').trim();
-      if (!cleanId) return;
+      if (!cleanId) return null;
 
       try {
-        saleLookupBtn.disabled = true;
-        saleLookupBtn.innerHTML = '...';
+        if (saleLookupBtn) {
+          saleLookupBtn.disabled = true;
+          saleLookupBtn.innerHTML = '...';
+        }
 
         let emp = null;
 
-        // 1. Thử gọi qua API backend Vercel
-        try {
-          const res = await fetch(`/api/employees?genId=${encodeURIComponent(cleanId)}`);
-          if (res.ok) {
-            const data = await res.json();
-            if (data.success && data.employee) {
-              emp = data.employee;
-            }
-          }
-        } catch (apiErr) {
-          // Bỏ qua lỗi mạng / 404 để chuyển sang local fallback
+        // 1. Thử gọi qua API backend Vercel với safeFetchJson chống crash HTML
+        const apiRes = await safeFetchJson(`/api/employees?genId=${encodeURIComponent(cleanId)}`);
+        if (apiRes.ok && apiRes.data && apiRes.data.success && apiRes.data.employee) {
+          emp = apiRes.data.employee;
         }
 
-        // 2. Nếu API không có (Đang mở bằng Live Server), nạp trực tiếp từ employees.json
+        // 2. Nếu API không có, nạp trực tiếp từ employees.json
         if (!emp) {
           emp = await getLocalEmployee(cleanId);
         }
 
-        saleLookupBtn.disabled = false;
-        saleLookupBtn.innerHTML = '<i data-lucide="search" class="w-4 h-4"></i><span>Tìm</span>';
-        lucide.createIcons();
+        if (saleLookupBtn) {
+          saleLookupBtn.disabled = false;
+          saleLookupBtn.innerHTML = '<i data-lucide="search" class="w-4 h-4"></i><span>Tìm</span>';
+          lucide.createIcons();
+        }
 
         if (emp) {
           selectedEmployee = emp;
           saleEmpName.textContent = emp.name;
           saleEmpDept.textContent = emp.department;
           saleEmpName.classList.remove('text-rose-600');
+          return emp;
         } else {
           selectedEmployee = null;
           saleEmpName.textContent = `Không tìm thấy NV (${cleanId})`;
           saleEmpDept.textContent = '---';
           saleEmpName.classList.add('text-rose-600');
+          return null;
         }
       } catch (err) {
-        saleLookupBtn.disabled = false;
-        saleLookupBtn.innerHTML = '<i data-lucide="search" class="w-4 h-4"></i><span>Tìm</span>';
-        lucide.createIcons();
+        if (saleLookupBtn) {
+          saleLookupBtn.disabled = false;
+          saleLookupBtn.innerHTML = '<i data-lucide="search" class="w-4 h-4"></i><span>Tìm</span>';
+          lucide.createIcons();
+        }
+        return null;
       }
     }
 
@@ -1337,27 +1355,30 @@
     });
 
 
-    // Open Confirm Sale Modal (Auto Lookup if needed)
+    // Open Confirm Sale Modal (Auto Lookup if needed & try/finally protected)
     openConfirmSaleModalBtn.addEventListener('click', async () => {
       const genId = saleGenId.value.trim();
       if (!genId) {
-        showGlobalAlert('Vui lòng nhập GenID nhân viên!', 'error');
+        showGlobalAlert('Vui lòng nhập mã GenID nhân viên!', 'error');
         saleGenId.focus();
         return;
       }
 
       // Tự động tra cứu GenID ngay lúc bấm nếu chưa tìm hoặc đổi số mới
       if (!selectedEmployee || selectedEmployee.genId !== genId) {
-        openConfirmSaleModalBtn.disabled = true;
-        openConfirmSaleModalBtn.innerHTML = '<span class="inline-block animate-spin mr-1">⏳</span> Đang kiểm tra GenID...';
-        await lookupEmployee(genId);
-        openConfirmSaleModalBtn.disabled = false;
-        openConfirmSaleModalBtn.innerHTML = '<i data-lucide="check-square" class="w-5 h-5"></i><span>XÁC NHẬN BÁN PHIẾU</span>';
-        lucide.createIcons();
+        try {
+          openConfirmSaleModalBtn.disabled = true;
+          openConfirmSaleModalBtn.innerHTML = '<span class="inline-block animate-spin mr-1">⏳</span> Đang kiểm tra GenID...';
+          await lookupEmployee(genId);
+        } finally {
+          openConfirmSaleModalBtn.disabled = false;
+          openConfirmSaleModalBtn.innerHTML = '<i data-lucide="check-square" class="w-5 h-5"></i><span>XÁC NHẬN BÁN PHIẾU</span>';
+          lucide.createIcons();
+        }
       }
 
       if (!selectedEmployee) {
-        showGlobalAlert(`Không tìm thấy nhân viên có GenID: ${genId}! Vui lòng kiểm tra lại.`, 'error');
+        showGlobalAlert(`Không tìm thấy nhân viên có GenID: ${genId}! Vui lòng kiểm tra lại mã số.`, 'error');
         saleGenId.focus();
         return;
       }
@@ -1368,7 +1389,8 @@
       const total = (q10 * 10000) + (q20 * 20000) + (q50 * 50000);
 
       if (total <= 0) {
-        showGlobalAlert('Vui lòng chọn số lượng phiếu hợp lệ (> 0đ)!', 'error');
+        showGlobalAlert('Vui lòng chọn số lượng vé (hoặc bấm các nút nạp nhanh +100k, +200k, +300k,...) trước khi xác nhận!', 'error');
+        qty10k.focus();
         return;
       }
 
