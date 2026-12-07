@@ -280,12 +280,16 @@
     async function getLocalEmployee(genId) {
       if (!localEmployeesDb) {
         try {
-          const res = await fetch('employees.json');
+          let res = await fetch('employees.json');
+          if (!res.ok) res = await fetch('/employees.json');
           if (res.ok) {
             localEmployeesDb = await res.json();
           }
         } catch (e) {
-          console.warn('Không thể nạp employees.json:', e);
+          try {
+            const res2 = await fetch('/employees.json');
+            if (res2.ok) localEmployeesDb = await res2.json();
+          } catch (e2) {}
         }
       }
       if (localEmployeesDb) {

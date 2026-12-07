@@ -869,14 +869,17 @@
     async function getLocalEmployee(genId) {
       if (!localEmployeesDb) {
         try {
-          // Thử nạp tương đối từ cùng thư mục
-          const res = await fetch('employees.json');
+          let res = await fetch('employees.json');
+          if (!res.ok) res = await fetch('/employees.json');
           if (res.ok) {
             localEmployeesDb = await res.json();
-            console.log('✅ Đã nạp thành công employees.json cho chế độ Live Server!');
+            console.log('✅ Đã nạp thành công employees.json!');
           }
         } catch (e) {
-          console.warn('Không thể tải file employees.json cục bộ:', e);
+          try {
+            const res2 = await fetch('/employees.json');
+            if (res2.ok) localEmployeesDb = await res2.json();
+          } catch (e2) {}
         }
       }
 
