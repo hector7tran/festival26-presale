@@ -1,6 +1,15 @@
 {
   "version": 2,
+  "public": true,
   "cleanUrls": false,
+  "rewrites": [
+    { "source": "/", "destination": "/index.html" }
+  ],
+  "functions": {
+    "api/**/*.js": {
+      "includeFiles": "employees.json"
+    }
+  },
   "headers": [
     {
       "source": "/api/(.*)",
