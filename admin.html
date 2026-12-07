@@ -1,0 +1,1934 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SEHC Festival 2026 - Admin Quản Trị</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Supabase JS Client CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // Cấu hình Supabase (Publish Key an toàn cho Client, Secret Key nằm trên Vercel Backend)
+    window.SUPABASE_CONFIG = {
+      url: 'https://cszvohvkqlciltvvesxr.supabase.co',
+      publishKey: 'sb_publishable_QxjCvDCBbHgjw1av0unH0g_C23VKKrE'
+    };
+    let supabaseClient = null;
+    if (window.supabase && window.SUPABASE_CONFIG.url && window.SUPABASE_CONFIG.publishKey) {
+      try {
+        supabaseClient = window.supabase.createClient(window.SUPABASE_CONFIG.url, window.SUPABASE_CONFIG.publishKey);
+      } catch (err) {
+        console.warn('Lưu ý: Không thể kết nối Supabase trực tiếp:', err);
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    input::-webkit-outer-spin-button,
+    input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    .tap-scale:active {
+      transform: scale(0.98);
+    }
+    .active-tab {
+      background-color: #2563eb;
+      color: #ffffff !important;
+      font-weight: 700;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col justify-between">
+
+  <!-- TOP BAR & NAVBAR -->
+  <header class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white shadow-lg sticky top-0 z-40">
+    <div class="px-4 py-3 flex items-center justify-between mx-auto transition-all duration-300" id="headerContainer">
+      <div class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shadow-md shadow-blue-500/30">
+          <i data-lucide="crown" class="w-6 h-6 text-amber-300"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-extrabold tracking-tight leading-tight flex items-center space-x-1.5">
+            <span>SEHC FESTIVAL 2026</span>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-400/30">ADMIN</span>
+          </h1>
+          <p class="text-xs text-slate-400">Ban Tổ Chức • Quản Lý Vé & Lượt Chơi</p>
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-2">
+        <!-- Live Server / Cloud status indicator -->
+        <span id="runtimeModeBadge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1 animate-pulse"></span>
+          <span id="runtimeModeText">Live Server</span>
+        </span>
+
+        <!-- Device Mode Switcher -->
+        <button 
+          id="deviceModeToggleBtn" 
+          class="tap-scale px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center space-x-1.5 transition text-slate-200"
+          title="Chuyển chế độ giao diện Mobile / Desktop"
+        >
+          <i id="deviceModeIcon" data-lucide="smartphone" class="w-4 h-4"></i>
+          <span id="deviceModeLabel">Mobile</span>
+        </button>
+
+        <!-- PIC Page Link -->
+        <a 
+          href="index.html" 
+          class="tap-scale px-2.5 py-1.5 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-300 text-xs font-semibold flex items-center space-x-1 transition"
+          title="Mở trang PIC Trực Game"
+        >
+          <i data-lucide="gamepad-2" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">PIC Game</span>
+        </a>
+
+        <!-- Logout Button -->
+        <button 
+          id="logoutBtn" 
+          class="tap-scale p-1.5 rounded-lg bg-white/10 hover:bg-rose-500/30 text-slate-300 hover:text-rose-300 transition"
+          title="Đăng xuất"
+        >
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- NAVIGATION TABS -->
+    <nav class="bg-slate-900/90 border-t border-slate-800 px-4">
+      <div class="mx-auto flex space-x-1 py-1.5 overflow-x-auto custom-scrollbar" id="navContainer">
+        <button 
+          class="nav-tab px-3.5 py-2 rounded-lg text-xs font-bold text-slate-300 hover:text-white flex items-center space-x-1.5 whitespace-nowrap transition active-tab" 
+          data-tab="tab-sale"
+        >
+          <i data-lucide="ticket" class="w-4 h-4"></i>
+          <span>Bán Phiếu</span>
+        </button>
+        <button 
+          class="nav-tab px-3.5 py-2 rounded-lg text-xs font-bold text-slate-300 hover:text-white flex items-center space-x-1.5 whitespace-nowrap transition" 
+          data-tab="tab-booth"
+        >
+          <i data-lucide="store" class="w-4 h-4"></i>
+          <span>Doanh Thu Gian Hàng</span>
+        </button>
+        <button 
+          class="nav-tab px-3.5 py-2 rounded-lg text-xs font-bold text-slate-300 hover:text-white flex items-center space-x-1.5 whitespace-nowrap transition" 
+          data-tab="tab-stats"
+        >
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          <span>Thống Kê</span>
+        </button>
+        <button 
+          class="nav-tab px-3.5 py-2 rounded-lg text-xs font-bold text-slate-300 hover:text-white flex items-center space-x-1.5 whitespace-nowrap transition" 
+          data-tab="tab-history"
+        >
+          <i data-lucide="history" class="w-4 h-4"></i>
+          <span>Lịch Sử</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- MAIN WRAPPER -->
+  <main class="flex-grow w-full px-4 py-5 mx-auto transition-all duration-300" id="mainContainer">
+
+    <!-- GLOBAL ALERT BANNER -->
+    <div id="globalAlert" class="hidden mb-4 p-3.5 rounded-xl text-xs font-medium border flex items-start space-x-2.5">
+      <i id="globalAlertIcon" data-lucide="info" class="w-5 h-5 flex-shrink-0 mt-0.5"></i>
+      <div id="globalAlertMessage" class="flex-grow"></div>
+      <button id="closeGlobalAlertBtn" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: BÁN PHIẾU -->
+    <!-- =================================================================== -->
+    <section id="tab-sale" class="tab-pane space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        
+        <!-- Left: Form Bán Phiếu -->
+        <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-slate-900 uppercase tracking-wider flex items-center space-x-2">
+              <i data-lucide="shopping-cart" class="w-4 h-4 text-blue-600"></i>
+              <span>Tạo Giao Dịch Bán Phiếu Mới</span>
+            </h2>
+            <span class="text-xs text-slate-400 font-medium">SEHC Festival 2026</span>
+          </div>
+
+          <!-- 1. GenID Input & Lookup -->
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">
+              Mã Nhân Viên (GenID) <span class="text-rose-500">*</span>
+            </label>
+            <div class="flex space-x-2">
+              <div class="relative flex-grow">
+                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  <i data-lucide="badge-check" class="w-5 h-5"></i>
+                </div>
+                <input 
+                  type="text" 
+                  id="saleGenId" 
+                  inputmode="numeric" 
+                  placeholder="Nhập 8 chữ số GenID..." 
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 font-bold text-slate-900 outline-none text-sm"
+                  autocomplete="off"
+                >
+              </div>
+              <button 
+                type="button" 
+                id="saleLookupBtn" 
+                class="tap-scale px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs flex items-center space-x-1"
+              >
+                <i data-lucide="search" class="w-4 h-4"></i>
+                <span>Tìm</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Employee Preview Box -->
+          <div id="saleEmployeeBox" class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs grid grid-cols-2 gap-2">
+            <div>
+              <span class="text-slate-400 font-medium">Họ và tên:</span>
+              <p id="saleEmpName" class="font-bold text-slate-800 text-sm mt-0.5">Chưa chọn nhân viên</p>
+            </div>
+            <div>
+              <span class="text-slate-400 font-medium">Phòng ban:</span>
+              <p id="saleEmpDept" class="font-bold text-slate-800 text-sm mt-0.5">---</p>
+            </div>
+          </div>
+
+          <!-- 2. Nhập số lượng mệnh giá phiếu -->
+          <div class="space-y-3 pt-2">
+            <label class="block text-xs font-bold uppercase text-slate-500">
+              Số Lượng Phiếu Theo Mệnh Giá
+            </label>
+            
+            <!-- 10,000 VND -->
+            <div class="flex items-center justify-between p-3 rounded-xl bg-blue-50/50 border border-blue-100">
+              <div class="flex items-center space-x-2.5">
+                <span class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-xs">10k</span>
+                <div>
+                  <p class="font-bold text-xs text-slate-800">Phiếu 10.000 VNĐ</p>
+                  <p class="text-[11px] text-slate-500" id="subtotal10k">Thành tiền: 0 đ</p>
+                </div>
+              </div>
+              <div class="flex items-center space-x-1.5">
+                <button type="button" class="stepper-btn w-8 h-8 rounded-lg bg-white border border-slate-300 font-bold text-slate-600 hover:bg-slate-100" data-target="qty10k" data-step="-1">-</button>
+                <input type="number" id="qty10k" min="0" value="0" class="ticket-qty w-16 py-1.5 text-center font-bold text-sm border border-slate-300 rounded-lg outline-none">
+                <button type="button" class="stepper-btn w-8 h-8 rounded-lg bg-white border border-slate-300 font-bold text-slate-600 hover:bg-slate-100" data-target="qty10k" data-step="1">+</button>
+              </div>
+            </div>
+
+            <!-- 20,000 VND -->
+            <div class="flex items-center justify-between p-3 rounded-xl bg-indigo-50/50 border border-indigo-100">
+              <div class="flex items-center space-x-2.5">
+                <span class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-xs">20k</span>
+                <div>
+                  <p class="font-bold text-xs text-slate-800">Phiếu 20.000 VNĐ</p>
+                  <p class="text-[11px] text-slate-500" id="subtotal20k">Thành tiền: 0 đ</p>
+                </div>
+              </div>
+              <div class="flex items-center space-x-1.5">
+                <button type="button" class="stepper-btn w-8 h-8 rounded-lg bg-white border border-slate-300 font-bold text-slate-600 hover:bg-slate-100" data-target="qty20k" data-step="-1">-</button>
+                <input type="number" id="qty20k" min="0" value="0" class="ticket-qty w-16 py-1.5 text-center font-bold text-sm border border-slate-300 rounded-lg outline-none">
+                <button type="button" class="stepper-btn w-8 h-8 rounded-lg bg-white border border-slate-300 font-bold text-slate-600 hover:bg-slate-100" data-target="qty20k" data-step="1">+</button>
+              </div>
+            </div>
+
+            <!-- 50,000 VND -->
+            <div class="flex items-center justify-between p-3 rounded-xl bg-purple-50/50 border border-purple-100">
+              <div class="flex items-center space-x-2.5">
+                <span class="w-8 h-8 rounded-lg bg-purple-600 text-white flex items-center justify-center font-bold text-xs">50k</span>
+                <div>
+                  <p class="font-bold text-xs text-slate-800">Phiếu 50.000 VNĐ</p>
+                  <p class="text-[11px] text-slate-500" id="subtotal50k">Thành tiền: 0 đ</p>
+                </div>
+              </div>
+              <div class="flex items-center space-x-1.5">
+                <button type="button" class="stepper-btn w-8 h-8 rounded-lg bg-white border border-slate-300 font-bold text-slate-600 hover:bg-slate-100" data-target="qty50k" data-step="-1">-</button>
+                <input type="number" id="qty50k" min="0" value="0" class="ticket-qty w-16 py-1.5 text-center font-bold text-sm border border-slate-300 rounded-lg outline-none">
+                <button type="button" class="stepper-btn w-8 h-8 rounded-lg bg-white border border-slate-300 font-bold text-slate-600 hover:bg-slate-100" data-target="qty50k" data-step="1">+</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Combo buttons -->
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            <span class="text-xs text-slate-400 self-center mr-1">Nạp nhanh:</span>
+            <button type="button" class="quick-add-btn text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700" data-type="50k" data-count="2">+100k</button>
+            <button type="button" class="quick-add-btn text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700" data-type="50k" data-count="4">+200k</button>
+            <button type="button" class="quick-add-btn text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800" data-type="50k" data-count="6">+300k (1 lượt)</button>
+            <button type="button" class="quick-add-btn text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700" data-type="50k" data-count="10">+500k</button>
+            <button type="button" id="resetTicketQtyBtn" class="text-xs font-bold px-2 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 ml-auto">Xóa vé</button>
+          </div>
+
+          <!-- 3. Phương thức thanh toán -->
+          <div class="pt-2">
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">
+              Phương Thức Thanh Toán
+            </label>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="payment-card flex items-center space-x-2.5 p-3 rounded-xl border border-blue-600 bg-blue-50/50 cursor-pointer">
+                <input type="radio" name="paymentMethod" value="cash" checked class="w-4 h-4 text-blue-600">
+                <div>
+                  <p class="text-xs font-bold text-slate-900">💵 Tiền Mặt</p>
+                  <p class="text-[11px] text-slate-500">Thu tiền mặt tại quầy</p>
+                </div>
+              </label>
+
+              <label class="payment-card flex items-center space-x-2.5 p-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer">
+                <input type="radio" name="paymentMethod" value="transfer" class="w-4 h-4 text-blue-600">
+                <div>
+                  <p class="text-xs font-bold text-slate-900">📱 Chuyển Khoản</p>
+                  <p class="text-[11px] text-slate-500">Quét mã QR Ngân hàng</p>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- 4. Switch Presale (Tặng lượt) -->
+          <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div>
+              <p class="text-xs font-bold text-slate-800">Chế độ Presale (Tặng Lượt Ném Vòng)</p>
+              <p class="text-[11px] text-slate-500">Quy đổi: Cứ mỗi 300.000đ tiền mua phiếu = 1 lượt ném</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="salePresaleToggle" checked class="sr-only peer">
+              <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+            </label>
+          </div>
+
+          <!-- Submit Button -->
+          <button 
+            type="button" 
+            id="openConfirmSaleModalBtn" 
+            class="tap-scale w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold text-sm tracking-wide flex items-center justify-center space-x-2 shadow-lg shadow-blue-500/30"
+          >
+            <i data-lucide="check-square" class="w-5 h-5"></i>
+            <span>XÁC NHẬN BÁN PHIẾU</span>
+          </button>
+        </div>
+
+        <!-- Right: Real-time Calculation Summary & QR Viewer -->
+        <div class="lg:col-span-5 space-y-4">
+          
+          <!-- Summary Box -->
+          <div class="bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-2xl p-5 shadow-lg space-y-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">
+              Chi Tiết Thanh Toán
+            </h3>
+
+            <div class="space-y-2 border-b border-slate-800 pb-3 text-xs">
+              <div class="flex justify-between">
+                <span class="text-slate-400">Phiếu 10k:</span>
+                <span id="sumQty10k" class="font-bold">0 vé (0 đ)</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">Phiếu 20k:</span>
+                <span id="sumQty20k" class="font-bold">0 vé (0 đ)</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">Phiếu 50k:</span>
+                <span id="sumQty50k" class="font-bold">0 vé (0 đ)</span>
+              </div>
+            </div>
+
+            <div class="flex items-baseline justify-between pt-1">
+              <span class="text-xs font-bold uppercase text-slate-300">Tổng Số Tiền:</span>
+              <span id="sumTotalVnd" class="text-2xl font-black text-amber-300">0 đ</span>
+            </div>
+
+            <!-- Granted Plays Highlight -->
+            <div class="p-3.5 rounded-xl bg-white/10 border border-white/10 flex items-center justify-between">
+              <div>
+                <p class="text-[11px] font-bold uppercase text-emerald-300">Lượt Ném Vòng Tặng</p>
+                <p class="text-[10px] text-slate-300" id="presaleStatusNote">Áp dụng: 300.000đ = 1 lượt</p>
+              </div>
+              <div class="text-right">
+                <span id="sumGrantedPlays" class="text-2xl font-black text-emerald-400">0</span>
+                <span class="text-xs font-bold text-emerald-300 ml-0.5">lượt</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bank QR Display Box (Shows when paymentMethod is transfer) -->
+          <div id="bankQrContainer" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-slate-200 text-center space-y-2.5">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+              <span class="text-xs font-bold uppercase text-slate-600 flex items-center space-x-1">
+                <i data-lucide="qr-code" class="w-4 h-4 text-blue-600"></i>
+                <span>Mã QR Ngân Hàng</span>
+              </span>
+              <span class="text-[10px] px-2 py-0.5 rounded bg-blue-50 text-blue-600 font-bold">Chuyển Khoản</span>
+            </div>
+            
+            <div class="relative mx-auto w-48 h-48 border border-slate-200 rounded-xl overflow-hidden p-1 bg-white shadow-inner flex items-center justify-center">
+              <img src="bank-qr.png" alt="Mã QR Chuyển Khoản" class="w-full h-full object-contain" onerror="this.onerror=null; this.src='/api/bank-qr';">
+            </div>
+
+            <p class="text-[11px] text-slate-500 font-medium">Khách hàng quét mã QR để chuyển khoản trực tiếp.</p>
+            <button type="button" id="reopenFullscreenQrBtn" class="tap-scale w-full py-2 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center space-x-1.5 transition">
+              <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+              <span>Xem Toàn Màn Hình</span>
+            </button>
+
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: NHẬP DOANH THU GIAN HÀNG -->
+    <!-- =================================================================== -->
+    <section id="tab-booth" class="tab-pane hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+        
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900 uppercase tracking-wider flex items-center space-x-2">
+              <i data-lucide="store" class="w-4 h-4 text-indigo-600"></i>
+              <span>Báo Cáo Doanh Thu 7 Gian Hàng</span>
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">Thu hồi và ghi nhận phiếu từ 7 gian hàng Festival</p>
+          </div>
+
+          <button 
+            type="button" 
+            id="openAddRevenueModalBtn" 
+            class="tap-scale px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center justify-center space-x-1.5 shadow-md shadow-indigo-500/20"
+          >
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>Add Doanh Thu Gian Hàng</span>
+          </button>
+        </div>
+
+        <!-- Booth Revenues History Table / Cards -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 uppercase tracking-wider font-bold border-b border-slate-200">
+                <th class="py-2.5 px-3">Thời gian</th>
+                <th class="py-2.5 px-3">Gian hàng</th>
+                <th class="py-2.5 px-3">Phòng ban</th>
+                <th class="py-2.5 px-3">Chi tiết vé</th>
+                <th class="py-2.5 px-3 text-right">Tổng tiền</th>
+                <th class="py-2.5 px-3">Người báo cáo</th>
+                <th class="py-2.5 px-3 text-center">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="boothRevenuesTableBody" class="divide-y divide-slate-100">
+              <tr>
+                <td colspan="7" class="py-6 text-center text-slate-400 italic">Đang tải danh sách báo cáo doanh thu...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: THỐNG KÊ (REAL-TIME DASHBOARD) -->
+    <!-- =================================================================== -->
+    <section id="tab-stats" class="tab-pane hidden space-y-4">
+      
+      <!-- Top Refresh Bar -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center space-x-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span class="text-xs font-bold text-slate-600 uppercase tracking-wider">Thống Kê Realtime</span>
+          <span id="statsLastUpdated" class="text-[11px] text-slate-400 font-mono">---</span>
+        </div>
+        <button 
+          id="refreshStatsBtn" 
+          class="tap-scale px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center space-x-1"
+        >
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span>Làm mới</span>
+        </button>
+      </div>
+
+      <!-- KPI Cards Grid -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <!-- 1. Total Sales -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <p class="text-[11px] font-bold uppercase text-slate-400">Tổng Tiền Bán Phiếu</p>
+          <p id="kpiTotalSales" class="text-lg lg:text-xl font-extrabold text-blue-700 mt-1">0 đ</p>
+          <div class="mt-2 text-[10px] text-slate-500 space-y-0.5 border-t border-slate-100 pt-1.5">
+            <div class="flex justify-between">
+              <span>Tiền mặt:</span>
+              <span id="kpiCashSales" class="font-bold text-slate-700">0 đ</span>
+            </div>
+            <div class="flex justify-between">
+              <span>Chuyển khoản:</span>
+              <span id="kpiTransferSales" class="font-bold text-slate-700">0 đ</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Granted Plays -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <p class="text-[11px] font-bold uppercase text-slate-400">Lượt Ném Đã Tặng</p>
+          <p id="kpiGrantedPlays" class="text-lg lg:text-xl font-extrabold text-emerald-600 mt-1">0 lượt</p>
+          <div class="mt-2 text-[10px] text-slate-500 border-t border-slate-100 pt-1.5 flex justify-between">
+            <span>Đã chơi:</span>
+            <span id="kpiUsedPlays" class="font-bold text-slate-700">0 lượt</span>
+          </div>
+        </div>
+
+        <!-- 3. Booth Revenue -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <p class="text-[11px] font-bold uppercase text-slate-400">Doanh Thu 7 Gian Hàng</p>
+          <p id="kpiBoothRevenue" class="text-lg lg:text-xl font-extrabold text-indigo-700 mt-1">0 đ</p>
+          <p class="text-[10px] text-slate-500 border-t border-slate-100 pt-1.5 mt-2">Tổng hợp từ phiếu thu hồi</p>
+        </div>
+
+        <!-- 4. Donation (20%) -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 bg-gradient-to-br from-amber-50 to-orange-50 border-amber-200">
+          <p class="text-[11px] font-bold uppercase text-amber-800">Quyên Góp Từ Thiện (20%)</p>
+          <p id="kpiDonation" class="text-lg lg:text-xl font-extrabold text-amber-700 mt-1">0 đ</p>
+          <p class="text-[10px] text-amber-600 border-t border-amber-100 pt-1.5 mt-2 font-medium">= 20% Doanh thu gian hàng</p>
+        </div>
+      </div>
+
+      <!-- Ranking & Leaderboard 2 columns -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        
+        <!-- Booth Revenue Ranking -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+          <h3 class="text-xs font-extrabold uppercase text-slate-800 tracking-wider flex items-center space-x-1.5">
+            <i data-lucide="trophy" class="w-4 h-4 text-amber-500"></i>
+            <span>Bảng Xếp Hạng Doanh Thu 7 Gian Hàng</span>
+          </h3>
+
+          <div id="boothRankingList" class="space-y-2 text-xs">
+            <p class="text-slate-400 italic py-4 text-center">Đang tải bảng xếp hạng gian hàng...</p>
+          </div>
+        </div>
+
+        <!-- Employee Leaderboard -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+          <h3 class="text-xs font-extrabold uppercase text-slate-800 tracking-wider flex items-center space-x-1.5">
+            <i data-lucide="medal" class="w-4 h-4 text-blue-500"></i>
+            <span>Top Nhân Viên Mua Vé & Lượt Ném Vòng</span>
+          </h3>
+
+          <div id="employeeLeaderboardList" class="space-y-2 text-xs max-h-96 overflow-y-auto custom-scrollbar">
+            <p class="text-slate-400 italic py-4 text-center">Đang tải danh sách top nhân viên...</p>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 4: LỊCH SỬ BÁN PHIẾU -->
+    <!-- =================================================================== -->
+    <section id="tab-history" class="tab-pane hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+        
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900 uppercase tracking-wider flex items-center space-x-2">
+              <i data-lucide="file-text" class="w-4 h-4 text-slate-700"></i>
+              <span>Lịch Sử Giao Dịch Bán Phiếu</span>
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">Toàn bộ phiếu bán ra và lượt ném vòng đã cấp</p>
+          </div>
+
+          <div class="flex items-center space-x-2">
+            <input 
+              type="text" 
+              id="historySearchInput" 
+              placeholder="Tìm theo GenID / Tên..." 
+              class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-medium outline-none w-48"
+            >
+          </div>
+        </div>
+
+        <!-- History Table -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 uppercase tracking-wider font-bold border-b border-slate-200">
+                <th class="py-2.5 px-3">Thời gian</th>
+                <th class="py-2.5 px-3">GenID</th>
+                <th class="py-2.5 px-3">Họ và tên</th>
+                <th class="py-2.5 px-3">Phòng ban</th>
+                <th class="py-2.5 px-3">Vé (10k / 20k / 50k)</th>
+                <th class="py-2.5 px-3 text-right">Tổng tiền</th>
+                <th class="py-2.5 px-3 text-center">PTTT</th>
+                <th class="py-2.5 px-3 text-center">Presale</th>
+                <th class="py-2.5 px-3 text-center">Lượt ném</th>
+                <th class="py-2.5 px-3 text-center">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="salesTableBody" class="divide-y divide-slate-100">
+              <tr>
+                <td colspan="10" class="py-6 text-center text-slate-400 italic">Đang tải lịch sử bán phiếu...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="py-3 text-center text-xs text-slate-400 border-t border-slate-200/60 bg-white">
+    SEHC Festival 2026 • Ban Tổ Chức Festival • Ring Toss Game Module
+  </footer>
+
+  <!-- =================================================================== -->
+  <!-- MODALS -->
+  <!-- =================================================================== -->
+
+  <!-- 1. Modal Chọn Thiết Bị (Device Mode Modal - First Entry) -->
+  <div id="deviceModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 border border-slate-100 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-600 mx-auto flex items-center justify-center">
+        <i data-lucide="layout" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h3 class="text-base font-extrabold text-slate-900">Chọn Chế Độ Giao Diện</h3>
+        <p class="text-xs text-slate-500 mt-1">Bạn đang sử dụng thiết bị nào để quản trị?</p>
+      </div>
+      <div class="grid grid-cols-2 gap-3 pt-2">
+        <button id="chooseMobileBtn" class="tap-scale p-4 rounded-xl border-2 border-slate-200 hover:border-blue-600 bg-slate-50 hover:bg-blue-50/50 flex flex-col items-center space-y-2 transition">
+          <i data-lucide="smartphone" class="w-7 h-7 text-blue-600"></i>
+          <span class="text-xs font-bold text-slate-800">📱 Mobile</span>
+          <span class="text-[10px] text-slate-400">Gọn gàng, dễ bấm</span>
+        </button>
+        <button id="chooseDesktopBtn" class="tap-scale p-4 rounded-xl border-2 border-slate-200 hover:border-blue-600 bg-slate-50 hover:bg-blue-50/50 flex flex-col items-center space-y-2 transition">
+          <i data-lucide="monitor" class="w-7 h-7 text-blue-600"></i>
+          <span class="text-xs font-bold text-slate-800">💻 Desktop</span>
+          <span class="text-[10px] text-slate-400">Toàn cảnh, bảng rộng</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Modal Đăng Nhập PIN Admin -->
+  <div id="loginModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-md">
+    <div class="bg-white rounded-2xl max-w-xs w-full p-6 shadow-2xl space-y-4 border border-slate-100 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 mx-auto flex items-center justify-center">
+        <i data-lucide="lock" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h3 class="text-base font-extrabold text-slate-900">Đăng Nhập Quản Trị</h3>
+        <p class="text-xs text-slate-500 mt-1">Vui lòng nhập mã PIN bảo mật</p>
+      </div>
+      <form id="loginForm" class="space-y-3">
+        <input 
+          type="password" 
+          id="loginPinInput" 
+          placeholder="Mã PIN (6 chữ số)..." 
+          class="w-full text-center py-2.5 px-3 rounded-xl border border-slate-300 font-extrabold tracking-widest text-lg outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+          autofocus
+        >
+        <div id="loginError" class="hidden text-xs text-rose-600 font-bold"></div>
+        <button 
+          type="submit" 
+          id="loginSubmitBtn" 
+          class="tap-scale w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20"
+        >
+          Đăng Nhập
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. Modal Xác Nhận Bán Phiếu -->
+  <div id="confirmSaleModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4 border border-slate-100">
+      <div class="border-b border-slate-100 pb-2.5">
+        <h3 class="text-sm font-extrabold text-slate-900 flex items-center space-x-1.5">
+          <i data-lucide="check-circle" class="w-4 h-4 text-blue-600"></i>
+          <span>Xác Nhận Thông Tin Thanh Toán</span>
+        </h3>
+      </div>
+      <div class="space-y-2 text-xs p-3 rounded-xl bg-slate-50 border border-slate-200">
+        <div class="flex justify-between">
+          <span class="text-slate-500">Khách hàng:</span>
+          <span id="csModalEmp" class="font-bold text-slate-800 text-right">---</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-500">Mã GenID:</span>
+          <span id="csModalGenId" class="font-bold text-slate-800">---</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-500">Số lượng phiếu:</span>
+          <span id="csModalTickets" class="font-bold text-slate-800 text-right">---</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-500">Phương thức:</span>
+          <span id="csModalPayment" class="font-bold text-slate-800">---</span>
+        </div>
+        <div class="flex justify-between border-t border-slate-200 pt-1.5 text-sm">
+          <span class="font-bold text-slate-700">Tổng thanh toán:</span>
+          <span id="csModalTotal" class="font-extrabold text-blue-700">0 đ</span>
+        </div>
+        <div class="flex justify-between text-xs pt-1">
+          <span class="font-bold text-emerald-700">Lượt ném tặng:</span>
+          <span id="csModalPlays" class="font-black text-emerald-600">0 lượt</span>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button id="csModalCancelBtn" class="tap-scale py-2.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 font-bold text-xs">
+          Hủy bỏ
+        </button>
+        <button id="csModalSubmitBtn" class="tap-scale py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs">
+          Xác Nhận & Lưu
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Modal Add / Edit Doanh Thu Gian Hàng -->
+  <div id="boothModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4 border border-slate-100">
+      <div class="border-b border-slate-100 pb-2.5 flex items-center justify-between">
+        <h3 id="boothModalTitle" class="text-sm font-extrabold text-slate-900 flex items-center space-x-1.5">
+          <i data-lucide="store" class="w-4 h-4 text-indigo-600"></i>
+          <span>Báo Cáo Doanh Thu Gian Hàng</span>
+        </h3>
+        <button id="closeBoothModalBtn" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <form id="boothForm" class="space-y-3 text-xs">
+        <input type="hidden" id="boothEditId" value="">
+
+        <!-- Droplist 7 Gian hàng -->
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Chọn Gian Hàng (1 - 7) <span class="text-rose-500">*</span></label>
+          <select id="boothSelect" class="w-full py-2.5 px-3 rounded-xl border border-slate-300 font-bold text-slate-800 outline-none text-xs">
+            <option value="1">1. Quality Management G — CS Home</option>
+            <option value="2">2. VD Facility G — Happy Beginning</option>
+            <option value="3">3. DA S/W R&D G — Mlem Station</option>
+            <option value="4">4. V/C Quality Assurance G — Chua lè chua lét</option>
+            <option value="5">5. REF & W/M Quality Assurance G — Tiệm trà và ăn vặt Tỷ phú</option>
+            <option value="6">6. REF Production G — Hoàng tử tóc vàng</option>
+            <option value="7">7. Living Production G — Công chúa tóc mây</option>
+          </select>
+        </div>
+
+        <!-- Phiếu thu hồi -->
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <span class="block font-bold text-slate-600">Số lượng phiếu thu hồi</span>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <span class="text-[10px] text-slate-400">Vé 10k:</span>
+              <input type="number" id="bQty10k" min="0" value="0" class="booth-qty w-full py-1.5 px-2 rounded-lg border border-slate-300 font-bold text-center">
+            </div>
+            <div>
+              <span class="text-[10px] text-slate-400">Vé 20k:</span>
+              <input type="number" id="bQty20k" min="0" value="0" class="booth-qty w-full py-1.5 px-2 rounded-lg border border-slate-300 font-bold text-center">
+            </div>
+            <div>
+              <span class="text-[10px] text-slate-400">Vé 50k:</span>
+              <input type="number" id="bQty50k" min="0" value="0" class="booth-qty w-full py-1.5 px-2 rounded-lg border border-slate-300 font-bold text-center">
+            </div>
+          </div>
+          <div class="flex justify-between items-baseline pt-1 border-t border-slate-200">
+            <span class="font-bold text-slate-600">Tổng doanh thu:</span>
+            <span id="bTotalRevenue" class="font-black text-indigo-700 text-sm">0 đ</span>
+          </div>
+        </div>
+
+        <!-- Tên người báo cáo -->
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Tên Người Báo Cáo Doanh Thu <span class="text-rose-500">*</span></label>
+          <input type="text" id="bReporterName" placeholder="VD: Nguyễn Văn A..." class="w-full py-2 px-3 rounded-xl border border-slate-300 font-semibold outline-none">
+        </div>
+
+        <!-- Mã PIN nếu đang Edit -->
+        <div id="bPinWrapper" class="hidden">
+          <label class="block font-bold text-slate-600 mb-1">Mã PIN xác nhận sửa <span class="text-rose-500">*</span></label>
+          <input type="password" id="bEditPin" placeholder="Nhập PIN xác nhận..." class="w-full py-2 px-3 rounded-xl border border-slate-300 font-bold outline-none">
+        </div>
+
+        <button type="submit" id="bSubmitBtn" class="tap-scale w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs">
+          Lưu Báo Cáo Doanh Thu
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 5. Modal Nhập PIN Xác Nhận Sửa / Xóa (General Action PIN Modal) -->
+  <div id="actionPinModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-2xl space-y-3.5 border border-slate-100 text-center">
+      <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 mx-auto flex items-center justify-center">
+        <i data-lucide="shield-alert" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <h4 id="actionPinTitle" class="text-sm font-extrabold text-slate-900">Xác Nhận Thao Tác</h4>
+        <p id="actionPinDesc" class="text-xs text-slate-500 mt-0.5">Nhập mã PIN để hoàn tất</p>
+      </div>
+      <input 
+        type="password" 
+        id="actionPinInput" 
+        placeholder="Mã PIN..." 
+        class="w-full text-center py-2 px-3 rounded-xl border border-slate-300 font-bold text-base outline-none focus:border-blue-600"
+      >
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button id="actionPinCancelBtn" class="tap-scale py-2 px-3 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs">Hủy</button>
+        <button id="actionPinConfirmBtn" class="tap-scale py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs">Xác nhận</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT LOGIC -->
+  <script>
+    // State
+    let isDesktopMode = false;
+    let isAuthenticated = false;
+    let selectedEmployee = null;
+    let pendingAction = null; // { type: 'delete_sale' | 'delete_booth', id: ... }
+
+    // Cố định 7 gian hàng
+    const BOOTHS = [
+      { id: 1, department: 'Quality Management G', boothName: 'CS Home' },
+      { id: 2, department: 'VD Facility G', boothName: 'Happy Beginning' },
+      { id: 3, department: 'DA S/W R&D G', boothName: 'Mlem Station' },
+      { id: 4, department: 'V/C Quality Assurance G', boothName: 'Chua lè chua lét' },
+      { id: 5, department: 'REF & W/M Quality Assurance G', boothName: 'Tiệm trà và ăn vặt Tỷ phú' },
+      { id: 6, department: 'REF Production G', boothName: 'Hoàng tử tóc vàng' },
+      { id: 7, department: 'Living Production G', boothName: 'Công chúa tóc mây' }
+    ];
+
+    // Local in-memory DB for Live Server
+    let localEmployeesDb = null;
+
+    // Helper nạp danh sách nhân viên từ employees.json (Dành cho Live Server / Local Preview)
+    async function getLocalEmployee(genId) {
+      if (!localEmployeesDb) {
+        try {
+          // Thử nạp tương đối từ cùng thư mục
+          const res = await fetch('employees.json');
+          if (res.ok) {
+            localEmployeesDb = await res.json();
+            console.log('✅ Đã nạp thành công employees.json cho chế độ Live Server!');
+          }
+        } catch (e) {
+          console.warn('Không thể tải file employees.json cục bộ:', e);
+        }
+      }
+
+      if (localEmployeesDb) {
+        const cleanId = String(genId).trim();
+        if (localEmployeesDb[cleanId]) return localEmployeesDb[cleanId];
+        const matchKey = Object.keys(localEmployeesDb).find(k => 
+          k.toLowerCase() === cleanId.toLowerCase() || parseInt(k, 10) === parseInt(cleanId, 10)
+        );
+        if (matchKey) return localEmployeesDb[matchKey];
+      }
+      return null;
+    }
+
+    // Helper lưu trữ LocalStorage khi không có API backend (Live Server)
+    const Storage = {
+      getSales() {
+        try { return JSON.parse(localStorage.getItem('sehc_sales') || '[]'); } catch (e) { return []; }
+      },
+      saveSales(arr) {
+        localStorage.setItem('sehc_sales', JSON.stringify(arr));
+      },
+      getRevenues() {
+        try { return JSON.parse(localStorage.getItem('sehc_booth_revenues') || '[]'); } catch (e) { return []; }
+      },
+      saveRevenues(arr) {
+        localStorage.setItem('sehc_booth_revenues', JSON.stringify(arr));
+      },
+      getPlays() {
+        try { return JSON.parse(localStorage.getItem('sehc_game_plays') || '[]'); } catch (e) { return []; }
+      }
+    };
+
+    // Init Lucide
+    lucide.createIcons();
+
+    // DOM Elements
+    const deviceModal = document.getElementById('deviceModal');
+    const chooseMobileBtn = document.getElementById('chooseMobileBtn');
+    const chooseDesktopBtn = document.getElementById('chooseDesktopBtn');
+    const deviceModeToggleBtn = document.getElementById('deviceModeToggleBtn');
+    const deviceModeIcon = document.getElementById('deviceModeIcon');
+    const deviceModeLabel = document.getElementById('deviceModeLabel');
+    const headerContainer = document.getElementById('headerContainer');
+    const navContainer = document.getElementById('navContainer');
+    const mainContainer = document.getElementById('mainContainer');
+
+    const loginModal = document.getElementById('loginModal');
+    const loginForm = document.getElementById('loginForm');
+    const loginPinInput = document.getElementById('loginPinInput');
+    const loginError = document.getElementById('loginError');
+    const logoutBtn = document.getElementById('logoutBtn');
+
+    const globalAlert = document.getElementById('globalAlert');
+    const globalAlertMessage = document.getElementById('globalAlertMessage');
+    const globalAlertIcon = document.getElementById('globalAlertIcon');
+    const closeGlobalAlertBtn = document.getElementById('closeGlobalAlertBtn');
+
+    // Sale Elements
+    const saleGenId = document.getElementById('saleGenId');
+    const saleLookupBtn = document.getElementById('saleLookupBtn');
+    const saleEmpName = document.getElementById('saleEmpName');
+    const saleEmpDept = document.getElementById('saleEmpDept');
+    const qty10k = document.getElementById('qty10k');
+    const qty20k = document.getElementById('qty20k');
+    const qty50k = document.getElementById('qty50k');
+    const subtotal10k = document.getElementById('subtotal10k');
+    const subtotal20k = document.getElementById('subtotal20k');
+    const subtotal50k = document.getElementById('subtotal50k');
+    const sumQty10k = document.getElementById('sumQty10k');
+    const sumQty20k = document.getElementById('sumQty20k');
+    const sumQty50k = document.getElementById('sumQty50k');
+    const sumTotalVnd = document.getElementById('sumTotalVnd');
+    const sumGrantedPlays = document.getElementById('sumGrantedPlays');
+    const presaleStatusNote = document.getElementById('presaleStatusNote');
+    const salePresaleToggle = document.getElementById('salePresaleToggle');
+    const bankQrContainer = document.getElementById('bankQrContainer');
+    const openConfirmSaleModalBtn = document.getElementById('openConfirmSaleModalBtn');
+    const resetTicketQtyBtn = document.getElementById('resetTicketQtyBtn');
+
+    // Confirm Sale Modal
+    const confirmSaleModal = document.getElementById('confirmSaleModal');
+    const csModalEmp = document.getElementById('csModalEmp');
+    const csModalGenId = document.getElementById('csModalGenId');
+    const csModalTickets = document.getElementById('csModalTickets');
+    const csModalPayment = document.getElementById('csModalPayment');
+    const csModalTotal = document.getElementById('csModalTotal');
+    const csModalPlays = document.getElementById('csModalPlays');
+    const csModalCancelBtn = document.getElementById('csModalCancelBtn');
+    const csModalSubmitBtn = document.getElementById('csModalSubmitBtn');
+
+    // Booth Modal
+    const openAddRevenueModalBtn = document.getElementById('openAddRevenueModalBtn');
+    const boothModal = document.getElementById('boothModal');
+    const closeBoothModalBtn = document.getElementById('closeBoothModalBtn');
+    const boothForm = document.getElementById('boothForm');
+    const boothSelect = document.getElementById('boothSelect');
+    const bQty10k = document.getElementById('bQty10k');
+    const bQty20k = document.getElementById('bQty20k');
+    const bQty50k = document.getElementById('bQty50k');
+    const bTotalRevenue = document.getElementById('bTotalRevenue');
+    const bReporterName = document.getElementById('bReporterName');
+    const boothEditId = document.getElementById('boothEditId');
+    const bPinWrapper = document.getElementById('bPinWrapper');
+    const bEditPin = document.getElementById('bEditPin');
+    const boothRevenuesTableBody = document.getElementById('boothRevenuesTableBody');
+
+    // Action PIN Modal
+    const actionPinModal = document.getElementById('actionPinModal');
+    const actionPinTitle = document.getElementById('actionPinTitle');
+    const actionPinDesc = document.getElementById('actionPinDesc');
+    const actionPinInput = document.getElementById('actionPinInput');
+    const actionPinCancelBtn = document.getElementById('actionPinCancelBtn');
+    const actionPinConfirmBtn = document.getElementById('actionPinConfirmBtn');
+
+    // Stats Elements
+    const statsLastUpdated = document.getElementById('statsLastUpdated');
+    const refreshStatsBtn = document.getElementById('refreshStatsBtn');
+    const kpiTotalSales = document.getElementById('kpiTotalSales');
+    const kpiCashSales = document.getElementById('kpiCashSales');
+    const kpiTransferSales = document.getElementById('kpiTransferSales');
+    const kpiGrantedPlays = document.getElementById('kpiGrantedPlays');
+    const kpiUsedPlays = document.getElementById('kpiUsedPlays');
+    const kpiBoothRevenue = document.getElementById('kpiBoothRevenue');
+    const kpiDonation = document.getElementById('kpiDonation');
+    const boothRankingList = document.getElementById('boothRankingList');
+    const employeeLeaderboardList = document.getElementById('employeeLeaderboardList');
+
+    // History Elements
+    const salesTableBody = document.getElementById('salesTableBody');
+    const historySearchInput = document.getElementById('historySearchInput');
+
+    // Format currency helper
+    function fmtVnd(num) {
+      return (Number(num) || 0).toLocaleString('vi-VN') + ' đ';
+    }
+
+    // Alert helper
+    function showGlobalAlert(msg, type = 'info') {
+      globalAlert.className = 'mb-4 p-3.5 rounded-xl text-xs font-medium border flex items-start space-x-2.5';
+      if (type === 'error') {
+        globalAlert.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
+        globalAlertIcon.setAttribute('data-lucide', 'alert-circle');
+      } else if (type === 'success') {
+        globalAlert.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+        globalAlertIcon.setAttribute('data-lucide', 'check-circle');
+      } else {
+        globalAlert.classList.add('bg-blue-50', 'border-blue-200', 'text-blue-800');
+        globalAlertIcon.setAttribute('data-lucide', 'info');
+      }
+      globalAlertMessage.textContent = msg;
+      globalAlert.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    closeGlobalAlertBtn.addEventListener('click', () => globalAlert.classList.add('hidden'));
+
+    // 1. DEVICE MODE HANDLERS
+    function setDeviceMode(desktop) {
+      isDesktopMode = desktop;
+      localStorage.setItem('sehc_device_mode', desktop ? 'desktop' : 'mobile');
+
+      if (desktop) {
+        headerContainer.className = 'max-w-7xl px-4 py-3 flex items-center justify-between mx-auto';
+        navContainer.className = 'max-w-7xl mx-auto flex space-x-2 py-1.5 overflow-x-auto custom-scrollbar';
+        mainContainer.className = 'flex-grow w-full max-w-7xl px-4 py-5 mx-auto';
+        deviceModeIcon.setAttribute('data-lucide', 'monitor');
+        deviceModeLabel.textContent = 'Desktop';
+      } else {
+        headerContainer.className = 'max-w-md px-4 py-3 flex items-center justify-between mx-auto';
+        navContainer.className = 'max-w-md mx-auto flex space-x-1 py-1.5 overflow-x-auto custom-scrollbar';
+        mainContainer.className = 'flex-grow w-full max-w-md px-4 py-5 mx-auto';
+        deviceModeIcon.setAttribute('data-lucide', 'smartphone');
+        deviceModeLabel.textContent = 'Mobile';
+      }
+      lucide.createIcons();
+    }
+
+    deviceModeToggleBtn.addEventListener('click', () => {
+      setDeviceMode(!isDesktopMode);
+    });
+
+    chooseMobileBtn.addEventListener('click', () => {
+      setDeviceMode(false);
+      deviceModal.classList.add('hidden');
+    });
+
+    chooseDesktopBtn.addEventListener('click', () => {
+      setDeviceMode(true);
+      deviceModal.classList.add('hidden');
+    });
+
+    // Check saved mode or prompt
+    const savedMode = localStorage.getItem('sehc_device_mode');
+    if (savedMode) {
+      setDeviceMode(savedMode === 'desktop');
+    } else {
+      deviceModal.classList.remove('hidden');
+    }
+
+    // 2. AUTHENTICATION
+    const sessionAuth = sessionStorage.getItem('sehc_admin_auth');
+    if (sessionAuth === 'true') {
+      isAuthenticated = true;
+    } else {
+      loginModal.classList.remove('hidden');
+    }
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pin = loginPinInput.value.trim();
+      if (!pin) return;
+
+      let authSuccess = false;
+
+      // Try API first
+      try {
+        const res = await fetch('/api/auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pin, purpose: 'admin_login' })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.success) authSuccess = true;
+        }
+      } catch (err) {
+        // Network or 404 (Live Server)
+      }
+
+      // Local PIN Fallback for Live Server testing
+      if (!authSuccess && pin === '134679') {
+        authSuccess = true;
+      }
+
+      if (authSuccess) {
+        isAuthenticated = true;
+        sessionStorage.setItem('sehc_admin_auth', 'true');
+        loginModal.classList.add('hidden');
+        loadAllData();
+      } else {
+        loginError.textContent = 'Mã PIN không chính xác. Vui lòng thử lại!';
+        loginError.classList.remove('hidden');
+      }
+    });
+
+    logoutBtn.addEventListener('click', () => {
+      sessionStorage.removeItem('sehc_admin_auth');
+      window.location.reload();
+    });
+
+    // 3. TABS NAVIGATION
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active-tab'));
+        btn.classList.add('active-tab');
+
+        const tabId = btn.getAttribute('data-tab');
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('hidden'));
+        document.getElementById(tabId).classList.remove('hidden');
+
+        if (tabId === 'tab-stats') loadDashboardStats();
+        if (tabId === 'tab-booth') loadBoothRevenues();
+        if (tabId === 'tab-history') loadSalesHistory();
+      });
+    });
+
+    // 4. TAB 1: BÁN PHIẾU LOGIC (SMART LOOKUP)
+    async function lookupEmployee(genId) {
+      const cleanId = String(genId || '').trim();
+      if (!cleanId) return;
+
+      try {
+        saleLookupBtn.disabled = true;
+        saleLookupBtn.innerHTML = '...';
+
+        let emp = null;
+
+        // 1. Thử gọi qua API backend Vercel
+        try {
+          const res = await fetch(`/api/employees?genId=${encodeURIComponent(cleanId)}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data.success && data.employee) {
+              emp = data.employee;
+            }
+          }
+        } catch (apiErr) {
+          // Bỏ qua lỗi mạng / 404 để chuyển sang local fallback
+        }
+
+        // 2. Nếu API không có (Đang mở bằng Live Server), nạp trực tiếp từ employees.json
+        if (!emp) {
+          emp = await getLocalEmployee(cleanId);
+        }
+
+        saleLookupBtn.disabled = false;
+        saleLookupBtn.innerHTML = '<i data-lucide="search" class="w-4 h-4"></i><span>Tìm</span>';
+        lucide.createIcons();
+
+        if (emp) {
+          selectedEmployee = emp;
+          saleEmpName.textContent = emp.name;
+          saleEmpDept.textContent = emp.department;
+          saleEmpName.classList.remove('text-rose-600');
+        } else {
+          selectedEmployee = null;
+          saleEmpName.textContent = `Không tìm thấy NV (${cleanId})`;
+          saleEmpDept.textContent = '---';
+          saleEmpName.classList.add('text-rose-600');
+        }
+      } catch (err) {
+        saleLookupBtn.disabled = false;
+        saleLookupBtn.innerHTML = '<i data-lucide="search" class="w-4 h-4"></i><span>Tìm</span>';
+        lucide.createIcons();
+      }
+    }
+
+    saleGenId.addEventListener('input', () => {
+      const v = saleGenId.value.trim();
+      if (v.length === 8 && /^\d+$/.test(v)) {
+        lookupEmployee(v);
+      }
+    });
+
+    saleLookupBtn.addEventListener('click', () => lookupEmployee(saleGenId.value.trim()));
+
+    // Calculation
+    function recalcSale() {
+      const q10 = Math.max(0, parseInt(qty10k.value, 10) || 0);
+      const q20 = Math.max(0, parseInt(qty20k.value, 10) || 0);
+      const q50 = Math.max(0, parseInt(qty50k.value, 10) || 0);
+
+      const sub10 = q10 * 10000;
+      const sub20 = q20 * 20000;
+      const sub50 = q50 * 50000;
+      const total = sub10 + sub20 + sub50;
+
+      subtotal10k.textContent = `Thành tiền: ${fmtVnd(sub10)}`;
+      subtotal20k.textContent = `Thành tiền: ${fmtVnd(sub20)}`;
+      subtotal50k.textContent = `Thành tiền: ${fmtVnd(sub50)}`;
+
+      sumQty10k.textContent = `${q10} vé (${fmtVnd(sub10)})`;
+      sumQty20k.textContent = `${q20} vé (${fmtVnd(sub20)})`;
+      sumQty50k.textContent = `${q50} vé (${fmtVnd(sub50)})`;
+      sumTotalVnd.textContent = fmtVnd(total);
+
+      const isPresale = salePresaleToggle.checked;
+      let plays = 0;
+      if (isPresale) {
+        plays = Math.floor(total / 300000);
+        presaleStatusNote.textContent = 'Áp dụng: 300.000đ = 1 lượt';
+      } else {
+        plays = 0;
+        presaleStatusNote.textContent = 'Presale TẮT (Không tặng lượt)';
+      }
+      sumGrantedPlays.textContent = plays;
+    }
+
+    document.querySelectorAll('.ticket-qty').forEach(inp => {
+      inp.addEventListener('input', recalcSale);
+    });
+
+    document.querySelectorAll('.stepper-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.getAttribute('data-target');
+        const step = parseInt(btn.getAttribute('data-step'), 10);
+        const inp = document.getElementById(targetId);
+        let cur = Math.max(0, parseInt(inp.value, 10) || 0);
+        inp.value = Math.max(0, cur + step);
+        recalcSale();
+      });
+    });
+
+    document.querySelectorAll('.quick-add-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const type = btn.getAttribute('data-type');
+        const count = parseInt(btn.getAttribute('data-count'), 10);
+        if (type === '50k') {
+          qty50k.value = (parseInt(qty50k.value, 10) || 0) + count;
+        }
+        recalcSale();
+      });
+    });
+
+    resetTicketQtyBtn.addEventListener('click', () => {
+      qty10k.value = 0;
+      qty20k.value = 0;
+      qty50k.value = 0;
+      recalcSale();
+    });
+
+    salePresaleToggle.addEventListener('change', recalcSale);
+
+    // Payment Method change -> Toggle Bank QR & Open Fullscreen Modal
+    document.querySelectorAll('input[name="paymentMethod"]').forEach(radio => {
+      radio.addEventListener('change', () => {
+        const val = document.querySelector('input[name="paymentMethod"]:checked').value;
+        const isTransfer = (val === 'transfer');
+        bankQrContainer.classList.toggle('hidden', !isTransfer);
+        if (isTransfer) {
+          openQrFullscreen();
+        }
+      });
+    });
+    // Fullscreen QR Logic
+    const qrFullscreenModal = document.getElementById('qrFullscreenModal');
+    const closeQrFullscreenBtn = document.getElementById('closeQrFullscreenBtn');
+    const dismissQrBtn = document.getElementById('dismissQrBtn');
+    const qrFullscreenAmount = document.getElementById('qrFullscreenAmount');
+    const reopenFullscreenQrBtn = document.getElementById('reopenFullscreenQrBtn');
+
+    function openQrFullscreen() {
+      if (qrFullscreenAmount && sumTotalVnd) {
+        qrFullscreenAmount.textContent = sumTotalVnd.textContent;
+      }
+      qrFullscreenModal.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeQrFullscreen() {
+      qrFullscreenModal.classList.add('hidden');
+    }
+
+    if (closeQrFullscreenBtn) closeQrFullscreenBtn.addEventListener('click', closeQrFullscreen);
+    if (dismissQrBtn) dismissQrBtn.addEventListener('click', closeQrFullscreen);
+    if (reopenFullscreenQrBtn) reopenFullscreenQrBtn.addEventListener('click', openQrFullscreen);
+
+    qrFullscreenModal.addEventListener('click', (e) => {
+      if (e.target === qrFullscreenModal) closeQrFullscreen();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !qrFullscreenModal.classList.contains('hidden')) {
+        closeQrFullscreen();
+      }
+    });
+
+
+    // Open Confirm Sale Modal
+    openConfirmSaleModalBtn.addEventListener('click', () => {
+      const genId = saleGenId.value.trim();
+      if (!genId) {
+        showGlobalAlert('Vui lòng nhập GenID nhân viên!', 'error');
+        saleGenId.focus();
+        return;
+      }
+      if (!selectedEmployee) {
+        showGlobalAlert('Vui lòng bấm Tìm để tra cứu thông tin nhân viên trước khi bán phiếu!', 'error');
+        return;
+      }
+
+      const q10 = parseInt(qty10k.value, 10) || 0;
+      const q20 = parseInt(qty20k.value, 10) || 0;
+      const q50 = parseInt(qty50k.value, 10) || 0;
+      const total = (q10 * 10000) + (q20 * 20000) + (q50 * 50000);
+
+      if (total <= 0) {
+        showGlobalAlert('Vui lòng chọn số lượng phiếu hợp lệ (> 0đ)!', 'error');
+        return;
+      }
+
+      const pMethod = document.querySelector('input[name="paymentMethod"]:checked').value;
+      const isPresale = salePresaleToggle.checked;
+      const plays = isPresale ? Math.floor(total / 300000) : 0;
+
+      csModalEmp.textContent = `${selectedEmployee.name} (${selectedEmployee.department})`;
+      csModalGenId.textContent = selectedEmployee.genId;
+      csModalTickets.textContent = `10k: ${q10} | 20k: ${q20} | 50k: ${q50}`;
+      csModalPayment.textContent = pMethod === 'transfer' ? 'Chuyển Khoản' : 'Tiền Mặt';
+      csModalTotal.textContent = fmtVnd(total);
+      csModalPlays.textContent = `${plays} lượt`;
+
+      confirmSaleModal.classList.remove('hidden');
+    });
+
+    csModalCancelBtn.addEventListener('click', () => confirmSaleModal.classList.add('hidden'));
+
+    csModalSubmitBtn.addEventListener('click', async () => {
+      csModalSubmitBtn.disabled = true;
+      csModalSubmitBtn.textContent = 'Đang lưu...';
+
+      const q10 = parseInt(qty10k.value, 10) || 0;
+      const q20 = parseInt(qty20k.value, 10) || 0;
+      const q50 = parseInt(qty50k.value, 10) || 0;
+      const pMethod = document.querySelector('input[name="paymentMethod"]:checked').value;
+      const isPresale = salePresaleToggle.checked;
+      const total = (q10 * 10000) + (q20 * 20000) + (q50 * 50000);
+      const plays = isPresale ? Math.floor(total / 300000) : 0;
+
+      const payload = {
+        genId: selectedEmployee.genId,
+        employeeName: selectedEmployee.name,
+        department: selectedEmployee.department,
+        qty10k: q10,
+        qty20k: q20,
+        qty50k: q50,
+        paymentMethod: pMethod,
+        presale: isPresale
+      };
+
+      let savedOk = false;
+      let txRecord = null;
+
+      // 1. Thử gọi API backend
+      try {
+        const res = await fetch('/api/sales', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.success) {
+            savedOk = true;
+            txRecord = data.transaction;
+          }
+        }
+      } catch (err) {
+        // Fallback to local
+      }
+
+      // 2. Local Fallback cho Live Server
+      if (!savedOk) {
+        txRecord = {
+          id: 'local_' + Date.now(),
+          gen_id: payload.genId,
+          employee_name: payload.employeeName,
+          department: payload.department,
+          qty_10k: q10,
+          qty_20k: q20,
+          qty_50k: q50,
+          total_vnd: total,
+          granted_plays: plays,
+          payment_method: pMethod,
+          presale: isPresale,
+          created_at: new Date().toISOString(),
+          is_deleted: false
+        };
+        const curSales = Storage.getSales();
+        curSales.unshift(txRecord);
+        Storage.saveSales(curSales);
+        savedOk = true;
+      }
+
+      confirmSaleModal.classList.add('hidden');
+      csModalSubmitBtn.disabled = false;
+      csModalSubmitBtn.textContent = 'Xác Nhận & Lưu';
+
+      if (savedOk && txRecord) {
+        showGlobalAlert(`✅ Bán phiếu thành công cho [${selectedEmployee.name}]! Tổng tiền: ${fmtVnd(txRecord.total_vnd)} - Tặng: ${txRecord.granted_plays} lượt ném`, 'success');
+        // Reset Form
+        saleGenId.value = '';
+        selectedEmployee = null;
+        saleEmpName.textContent = 'Chưa chọn nhân viên';
+        saleEmpDept.textContent = '---';
+        qty10k.value = 0;
+        qty20k.value = 0;
+        qty50k.value = 0;
+        recalcSale();
+        saleGenId.focus();
+        loadAllData();
+      } else {
+        showGlobalAlert('Lỗi khi lưu giao dịch bán phiếu', 'error');
+      }
+    });
+
+    // 5. TAB 2: DOANH THU GIAN HÀNG LOGIC
+    function recalcBoothForm() {
+      const q10 = Math.max(0, parseInt(bQty10k.value, 10) || 0);
+      const q20 = Math.max(0, parseInt(bQty20k.value, 10) || 0);
+      const q50 = Math.max(0, parseInt(bQty50k.value, 10) || 0);
+      const total = (q10 * 10000) + (q20 * 20000) + (q50 * 50000);
+      bTotalRevenue.textContent = fmtVnd(total);
+    }
+
+    document.querySelectorAll('.booth-qty').forEach(inp => {
+      inp.addEventListener('input', recalcBoothForm);
+    });
+
+    openAddRevenueModalBtn.addEventListener('click', () => {
+      boothEditId.value = '';
+      document.getElementById('boothModalTitle').innerHTML = '<i data-lucide="store" class="w-4 h-4 text-indigo-600"></i><span>Báo Cáo Doanh Thu Gian Hàng</span>';
+      bQty10k.value = 0;
+      bQty20k.value = 0;
+      bQty50k.value = 0;
+      bReporterName.value = '';
+      bPinWrapper.classList.add('hidden');
+      recalcBoothForm();
+      boothModal.classList.remove('hidden');
+      lucide.createIcons();
+    });
+
+    closeBoothModalBtn.addEventListener('click', () => boothModal.classList.add('hidden'));
+
+    boothForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const bId = parseInt(boothSelect.value, 10);
+      const q10 = parseInt(bQty10k.value, 10) || 0;
+      const q20 = parseInt(bQty20k.value, 10) || 0;
+      const q50 = parseInt(bQty50k.value, 10) || 0;
+      const rep = bReporterName.value.trim();
+      const editId = boothEditId.value;
+      const pin = bEditPin.value.trim();
+
+      if (!rep) {
+        alert('Vui lòng nhập tên người báo cáo!');
+        return;
+      }
+      const totalVnd = (q10 * 10000 + q20 * 20000 + q50 * 50000);
+      if (totalVnd <= 0) {
+        alert('Vui lòng nhập số lượng phiếu thu hồi hợp lệ (> 0đ)!');
+        return;
+      }
+
+      const booth = BOOTHS.find(b => b.id === bId);
+      const method = editId ? 'PUT' : 'POST';
+      const payload = {
+        boothId: bId,
+        qty10k: q10,
+        qty20k: q20,
+        qty50k: q50,
+        reporterName: rep
+      };
+      if (editId) {
+        payload.id = editId;
+        payload.pin = pin;
+      }
+
+      let savedOk = false;
+
+      // Try API first
+      try {
+        const res = await fetch('/api/booth-revenues', {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.success) savedOk = true;
+        }
+      } catch (err) {
+        // Fallback local
+      }
+
+      // Local Fallback for Live Server
+      if (!savedOk) {
+        const curRevs = Storage.getRevenues();
+        if (editId) {
+          if (pin !== 'trang@2026') {
+            alert('Mã PIN không chính xác!');
+            return;
+          }
+          const idx = curRevs.findIndex(r => r.id === editId);
+          if (idx !== -1) {
+            curRevs[idx] = {
+              ...curRevs[idx],
+              booth_id: bId,
+              booth_name: booth.boothName,
+              department: booth.department,
+              qty_10k: q10,
+              qty_20k: q20,
+              qty_50k: q50,
+              total_vnd: totalVnd,
+              reporter_name: rep,
+              updated_at: new Date().toISOString()
+            };
+            Storage.saveRevenues(curRevs);
+            savedOk = true;
+          }
+        } else {
+          curRevs.unshift({
+            id: 'local_rev_' + Date.now(),
+            booth_id: bId,
+            booth_name: booth ? booth.boothName : `Gian ${bId}`,
+            department: booth ? booth.department : '',
+            qty_10k: q10,
+            qty_20k: q20,
+            qty_50k: q50,
+            total_vnd: totalVnd,
+            reporter_name: rep,
+            created_at: new Date().toISOString(),
+            is_deleted: false
+          });
+          Storage.saveRevenues(curRevs);
+          savedOk = true;
+        }
+      }
+
+      if (savedOk) {
+        boothModal.classList.add('hidden');
+        showGlobalAlert('✅ Đã lưu báo cáo doanh thu gian hàng thành công!', 'success');
+        loadBoothRevenues();
+        loadDashboardStats();
+      } else {
+        alert('Lỗi khi lưu doanh thu');
+      }
+    });
+
+    async function loadBoothRevenues() {
+      let revenues = [];
+      try {
+        const res = await fetch('/api/booth-revenues');
+        if (res.ok) {
+          const data = await res.json();
+          if (data.success) revenues = data.revenues || [];
+        }
+      } catch (err) {}
+
+      if (revenues.length === 0) {
+        revenues = Storage.getRevenues().filter(r => !r.is_deleted);
+      }
+      renderBoothRevenues(revenues);
+    }
+
+    function renderBoothRevenues(list) {
+      if (list.length === 0) {
+        boothRevenuesTableBody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400 italic">Chưa có báo cáo doanh thu gian hàng nào.</td></tr>';
+        return;
+      }
+
+      boothRevenuesTableBody.innerHTML = list.map(item => {
+        const d = new Date(item.created_at);
+        const timeStr = d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-2.5 px-3 font-mono text-slate-500">${timeStr}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-900">${item.booth_name}</td>
+            <td class="py-2.5 px-3 text-slate-600">${item.department}</td>
+            <td class="py-2.5 px-3 text-slate-600">10k: ${item.qty_10k} | 20k: ${item.qty_20k} | 50k: ${item.qty_50k}</td>
+            <td class="py-2.5 px-3 text-right font-black text-indigo-700">${fmtVnd(item.total_vnd)}</td>
+            <td class="py-2.5 px-3 font-medium text-slate-700">${item.reporter_name}</td>
+            <td class="py-2.5 px-3 text-center space-x-1 whitespace-nowrap">
+              <button class="edit-booth-btn text-blue-600 hover:text-blue-800 font-bold px-1.5 py-0.5" data-id="${item.id}" data-item='${JSON.stringify(item)}'>Sửa</button>
+              <button class="delete-booth-btn text-rose-600 hover:text-rose-800 font-bold px-1.5 py-0.5" data-id="${item.id}">Xóa</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      // Attach edit/delete listeners
+      document.querySelectorAll('.edit-booth-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          const item = JSON.parse(b.getAttribute('data-item'));
+          boothEditId.value = item.id;
+          boothSelect.value = item.booth_id;
+          bQty10k.value = item.qty_10k;
+          bQty20k.value = item.qty_20k;
+          bQty50k.value = item.qty_50k;
+          bReporterName.value = item.reporter_name;
+          bPinWrapper.classList.remove('hidden');
+          bEditPin.value = '';
+          recalcBoothForm();
+          document.getElementById('boothModalTitle').innerHTML = '<i data-lucide="edit-3" class="w-4 h-4 text-indigo-600"></i><span>Sửa Báo Cáo Doanh Thu</span>';
+          boothModal.classList.remove('hidden');
+          lucide.createIcons();
+        });
+      });
+
+      document.querySelectorAll('.delete-booth-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          const id = b.getAttribute('data-id');
+          pendingAction = { type: 'delete_booth', id };
+          actionPinTitle.textContent = 'Xác Nhận Xóa Báo Cáo Doanh Thu';
+          actionPinDesc.textContent = 'Nhập mã PIN xác nhận xóa báo cáo';
+          actionPinInput.value = '';
+          actionPinModal.classList.remove('hidden');
+        });
+      });
+    }
+
+    // 6. ACTION PIN CONFIRM HANDLER (Delete sale or delete booth revenue)
+    actionPinCancelBtn.addEventListener('click', () => actionPinModal.classList.add('hidden'));
+
+    actionPinConfirmBtn.addEventListener('click', async () => {
+      const pin = actionPinInput.value.trim();
+      if (!pin) return;
+
+      actionPinConfirmBtn.disabled = true;
+      actionPinConfirmBtn.textContent = '...';
+
+      let success = false;
+
+      // Try API first
+      try {
+        if (pendingAction.type === 'delete_booth') {
+          const res = await fetch('/api/booth-revenues', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: pendingAction.id, pin })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data.success) success = true;
+          }
+        } else if (pendingAction.type === 'delete_sale') {
+          const res = await fetch('/api/sales', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: pendingAction.id, pin })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data.success) success = true;
+          }
+        }
+      } catch (err) {}
+
+      // Local Fallback for Live Server
+      if (!success) {
+        if (pendingAction.type === 'delete_booth') {
+          if (pin === 'trang@2026') {
+            const revs = Storage.getRevenues();
+            const itm = revs.find(r => r.id === pendingAction.id);
+            if (itm) itm.is_deleted = true;
+            Storage.saveRevenues(revs);
+            success = true;
+          }
+        } else if (pendingAction.type === 'delete_sale') {
+          if (pin === '134679') {
+            const sales = Storage.getSales();
+            const itm = sales.find(s => s.id === pendingAction.id);
+            if (itm) itm.is_deleted = true;
+            Storage.saveSales(sales);
+            success = true;
+          }
+        }
+      }
+
+      actionPinModal.classList.add('hidden');
+      actionPinConfirmBtn.disabled = false;
+      actionPinConfirmBtn.textContent = 'Xác nhận';
+
+      if (success) {
+        showGlobalAlert('✅ Đã xóa dữ liệu thành công!', 'success');
+        if (pendingAction.type === 'delete_booth') loadBoothRevenues();
+        if (pendingAction.type === 'delete_sale') loadSalesHistory();
+        loadDashboardStats();
+      } else {
+        alert('Mã PIN không chính xác!');
+      }
+    });
+
+    // 7. TAB 3: THỐNG KÊ (DASHBOARD) LOGIC
+    async function loadDashboardStats() {
+      let stats = null;
+
+      // 1. Thử gọi API backend
+      try {
+        const res = await fetch('/api/dashboard');
+        if (res.ok) {
+          const json = await res.json();
+          if (json.success) stats = json.data;
+        }
+      } catch (err) {}
+
+      // 2. Local Fallback cho Live Server
+      if (!stats) {
+        const sales = Storage.getSales().filter(s => !s.is_deleted);
+        const revenues = Storage.getRevenues().filter(r => !r.is_deleted);
+        const plays = Storage.getPlays();
+
+        let totalSalesVnd = 0;
+        let cashVnd = 0;
+        let transferVnd = 0;
+        let totalGrantedPlays = 0;
+        const empMap = {};
+
+        sales.forEach(s => {
+          const v = Number(s.total_vnd || 0);
+          const p = Number(s.granted_plays || 0);
+          totalSalesVnd += v;
+          totalGrantedPlays += p;
+          if (s.payment_method === 'transfer') transferVnd += v; else cashVnd += v;
+
+          if (!empMap[s.gen_id]) {
+            empMap[s.gen_id] = { genId: s.gen_id, name: s.employee_name, department: s.department, totalVnd: 0, grantedPlays: 0 };
+          }
+          empMap[s.gen_id].totalVnd += v;
+          empMap[s.gen_id].grantedPlays += p;
+        });
+
+        const leaderboard = Object.values(empMap).sort((a, b) => b.totalVnd - a.totalVnd).slice(0, 20);
+        const totalUsedPlays = plays.reduce((acc, cur) => acc + (Number(cur.used_plays) || 0), 0);
+
+        const bMap = {};
+        BOOTHS.forEach(b => {
+          bMap[b.id] = { boothId: b.id, boothName: b.boothName, department: b.department, totalRevenueVnd: 0 };
+        });
+        let totalBoothRevenueVnd = 0;
+        revenues.forEach(r => {
+          const v = Number(r.total_vnd || 0);
+          totalBoothRevenueVnd += v;
+          if (bMap[r.booth_id]) bMap[r.booth_id].totalRevenueVnd += v;
+        });
+
+        const boothRanking = Object.values(bMap)
+          .sort((a, b) => b.totalRevenueVnd - a.totalRevenueVnd)
+          .map((b, idx) => ({ ...b, rank: idx + 1 }));
+
+        stats = {
+          totalSalesVnd,
+          cashVnd,
+          transferVnd,
+          totalGrantedPlays,
+          totalUsedPlays,
+          totalBoothRevenueVnd,
+          donationVnd: Math.round(totalBoothRevenueVnd * 0.2),
+          leaderboard,
+          boothRanking,
+          updatedAt: new Date().toISOString()
+        };
+      }
+
+      if (stats) {
+        kpiTotalSales.textContent = fmtVnd(stats.totalSalesVnd);
+        kpiCashSales.textContent = fmtVnd(stats.cashVnd);
+        kpiTransferSales.textContent = fmtVnd(stats.transferVnd);
+        kpiGrantedPlays.textContent = `${stats.totalGrantedPlays} lượt`;
+        kpiUsedPlays.textContent = `${stats.totalUsedPlays} lượt`;
+        kpiBoothRevenue.textContent = fmtVnd(stats.totalBoothRevenueVnd);
+        kpiDonation.textContent = fmtVnd(stats.donationVnd);
+        statsLastUpdated.textContent = new Date(stats.updatedAt).toLocaleTimeString('vi-VN');
+
+        // Render Booth Ranking
+        const maxRev = Math.max(1, ...(stats.boothRanking || []).map(b => b.totalRevenueVnd));
+        boothRankingList.innerHTML = (stats.boothRanking || []).map((b, idx) => {
+          const pct = Math.round((b.totalRevenueVnd / maxRev) * 100);
+          const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+          return `
+            <div class="p-2.5 rounded-xl border border-slate-100 bg-slate-50/50 space-y-1">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-1.5 truncate">
+                  <span class="font-extrabold text-sm">${medal}</span>
+                  <span class="font-bold text-slate-800 truncate">${b.boothName}</span>
+                  <span class="text-slate-400 text-[11px] truncate">(${b.department})</span>
+                </div>
+                <span class="font-black text-indigo-700 flex-shrink-0 ml-2">${fmtVnd(b.totalRevenueVnd)}</span>
+              </div>
+              <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+                <div class="bg-indigo-600 h-full rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Render Employee Leaderboard
+        if ((stats.leaderboard || []).length === 0) {
+          employeeLeaderboardList.innerHTML = '<p class="text-slate-400 italic py-4 text-center">Chưa có giao dịch mua vé nào.</p>';
+        } else {
+          employeeLeaderboardList.innerHTML = (stats.leaderboard || []).map((emp, idx) => `
+            <div class="p-2 rounded-xl border border-slate-100 bg-slate-50 flex items-center justify-between">
+              <div class="flex items-center space-x-2 truncate">
+                <span class="w-5 h-5 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-[10px] flex-shrink-0">${idx + 1}</span>
+                <div class="truncate">
+                  <p class="font-bold text-slate-800 truncate">${emp.name} <span class="font-mono text-slate-400 font-normal">(${emp.genId})</span></p>
+                  <p class="text-[10px] text-slate-400 truncate">${emp.department}</p>
+                </div>
+              </div>
+              <div class="text-right flex-shrink-0 ml-2">
+                <p class="font-bold text-blue-700">${fmtVnd(emp.totalVnd)}</p>
+                <p class="text-[10px] font-bold text-emerald-600">${emp.grantedPlays} lượt ném</p>
+              </div>
+            </div>
+          `).join('');
+        }
+      }
+    }
+
+    refreshStatsBtn.addEventListener('click', loadDashboardStats);
+
+    // 8. TAB 4: LỊCH SỬ BÁN PHIẾU
+    let allSalesHistory = [];
+    async function loadSalesHistory() {
+      let sales = [];
+      try {
+        const res = await fetch('/api/sales');
+        if (res.ok) {
+          const data = await res.json();
+          if (data.success) sales = data.sales || [];
+        }
+      } catch (err) {}
+
+      if (sales.length === 0) {
+        sales = Storage.getSales().filter(s => !s.is_deleted);
+      }
+      allSalesHistory = sales;
+      renderSalesHistory(allSalesHistory);
+    }
+
+    function renderSalesHistory(list) {
+      if (list.length === 0) {
+        salesTableBody.innerHTML = '<tr><td colspan="10" class="py-6 text-center text-slate-400 italic">Chưa có giao dịch bán phiếu nào.</td></tr>';
+        return;
+      }
+
+      salesTableBody.innerHTML = list.map(item => {
+        const d = new Date(item.created_at);
+        const timeStr = d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
+        const pMethodBadge = item.payment_method === 'transfer' 
+          ? '<span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 font-bold">CK</span>' 
+          : '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-bold">TM</span>';
+        const presaleBadge = item.presale 
+          ? '<span class="text-emerald-600 font-bold">On</span>' 
+          : '<span class="text-slate-400">Off</span>';
+
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-2.5 px-3 font-mono text-slate-500">${timeStr}</td>
+            <td class="py-2.5 px-3 font-mono font-bold text-slate-900">${item.gen_id}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-800">${item.employee_name}</td>
+            <td class="py-2.5 px-3 text-slate-500 truncate max-w-[140px]">${item.department}</td>
+            <td class="py-2.5 px-3 text-slate-600">${item.qty_10k} / ${item.qty_20k} / ${item.qty_50k}</td>
+            <td class="py-2.5 px-3 text-right font-black text-blue-700">${fmtVnd(item.total_vnd)}</td>
+            <td class="py-2.5 px-3 text-center">${pMethodBadge}</td>
+            <td class="py-2.5 px-3 text-center">${presaleBadge}</td>
+            <td class="py-2.5 px-3 text-center font-extrabold text-emerald-600">${item.granted_plays}</td>
+            <td class="py-2.5 px-3 text-center space-x-1 whitespace-nowrap">
+              <button class="delete-sale-btn text-rose-600 hover:text-rose-800 font-bold px-1.5 py-0.5" data-id="${item.id}">Xóa</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.delete-sale-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          const id = b.getAttribute('data-id');
+          pendingAction = { type: 'delete_sale', id };
+          actionPinTitle.textContent = 'Xác Nhận Xóa Giao Dịch Bán Phiếu';
+          actionPinDesc.textContent = 'Nhập mã PIN Ban Tổ Chức để xóa giao dịch';
+          actionPinInput.value = '';
+          actionPinModal.classList.remove('hidden');
+        });
+      });
+    }
+
+    historySearchInput.addEventListener('input', () => {
+      const q = historySearchInput.value.trim().toLowerCase();
+      if (!q) {
+        renderSalesHistory(allSalesHistory);
+        return;
+      }
+      const filtered = allSalesHistory.filter(s => 
+        (s.gen_id && s.gen_id.toLowerCase().includes(q)) || 
+        (s.employee_name && s.employee_name.toLowerCase().includes(q))
+      );
+      renderSalesHistory(filtered);
+    });
+
+    // Load initial data
+    function loadAllData() {
+      recalcSale();
+      loadBoothRevenues();
+      loadDashboardStats();
+      loadSalesHistory();
+    }
+
+    if (isAuthenticated) {
+      loadAllData();
+    }
+  </script>
+  <!-- 6. Modal Fullscreen Mã QR Chuyển Khoản Ngân Hàng -->
+  <div id="qrFullscreenModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md transition-all">
+    <div class="relative bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl text-center space-y-4 border border-white/20 transform transition-all">
+      <!-- Close button -->
+      <button id="closeQrFullscreenBtn" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <div class="space-y-1">
+        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
+          <i data-lucide="qr-code" class="w-3.5 h-3.5 mr-1"></i>
+          QUÉT MÃ CHUYỂN KHOẢN
+        </span>
+        <h3 class="text-base font-extrabold text-slate-900">Mã QR Thanh Toán</h3>
+        <p class="text-xs text-slate-500">Khách hàng mở app ngân hàng để quét mã bên dưới</p>
+      </div>
+
+      <!-- Big QR Image -->
+      <div class="relative mx-auto w-64 h-64 bg-white rounded-2xl border-2 border-slate-200 p-2 shadow-inner flex items-center justify-center overflow-hidden">
+        <img id="qrFullscreenImg" src="bank-qr.png" alt="Mã QR Chuyển Khoản" class="w-full h-full object-contain" onerror="this.onerror=null; this.src='/api/bank-qr';">
+      </div>
+
+      <!-- Display Amount to transfer -->
+      <div class="p-3 rounded-2xl bg-blue-50/70 border border-blue-100 text-center">
+        <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Số tiền thanh toán</p>
+        <p id="qrFullscreenAmount" class="text-2xl font-black text-blue-700 mt-0.5">0 đ</p>
+      </div>
+
+      <button id="dismissQrBtn" class="tap-scale w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-md">
+        Đã Chuyển Khoản Xong
+      </button>
+    </div>
+  </div>
+
+</body>
+</html>

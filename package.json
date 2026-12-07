@@ -1,0 +1,12 @@
+{
+  "name": "sehc-festival-2026-ring-toss",
+  "version": "1.0.0",
+  "description": "SEHC Festival 2026 - Quan ly Ban Phieu & Luot Nem Vong Game",
+  "main": "index.html",
+  "scripts": {
+    "start": "vercel dev"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.1"
+  }
+}

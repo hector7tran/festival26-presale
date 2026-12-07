@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SEHC Festival 2026 - PIC Game Ném Vòng</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Supabase JS Client CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // Cấu hình Supabase (Publish Key an toàn cho Client, Secret Key nằm trên Vercel Backend)
+    window.SUPABASE_CONFIG = {
+      url: 'https://cszvohvkqlciltvvesxr.supabase.co',
+      publishKey: 'sb_publishable_QxjCvDCBbHgjw1av0unH0g_C23VKKrE'
+    };
+    let supabaseClient = null;
+    if (window.supabase && window.SUPABASE_CONFIG.url && window.SUPABASE_CONFIG.publishKey) {
+      try {
+        supabaseClient = window.supabase.createClient(window.SUPABASE_CONFIG.url, window.SUPABASE_CONFIG.publishKey);
+      } catch (err) {
+        console.warn('Lưu ý: Không thể kết nối Supabase trực tiếp:', err);
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    input::-webkit-outer-spin-button,
+    input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    .tap-scale:active {
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col justify-between">
+
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-blue-700 via-indigo-700 to-blue-800 text-white shadow-lg sticky top-0 z-30">
+    <div class="max-w-md mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center space-x-2">
+        <div class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center border border-white/20">
+          <i data-lucide="target" class="w-6 h-6 text-amber-300"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-bold tracking-tight leading-tight">SEHC FESTIVAL 2026</h1>
+          <p class="text-xs text-blue-200 font-medium">Gian Game: Ném Vòng Nhận Quà</p>
+        </div>
+      </div>
+      <div class="flex items-center space-x-2">
+        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 mr-1.5 animate-pulse"></span>
+          PIC Trực Game
+        </span>
+        <a href="admin.html" class="p-1.5 rounded-lg bg-white/10 text-white/80 hover:text-white" title="Trang Quản Trị">
+          <i data-lucide="shield-check" class="w-5 h-5"></i>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container (Mobile-first, Max width MD) -->
+  <main class="flex-grow max-w-md mx-auto w-full px-4 py-4 space-y-4">
+
+    <!-- Card 1: Check-in Box -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+      <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+        Nhập hoặc Quét Mã GenID
+      </label>
+      <div class="flex space-x-2">
+        <div class="relative flex-grow">
+          <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+            <i data-lucide="user-check" class="w-5 h-5"></i>
+          </div>
+          <input 
+            type="text" 
+            id="genIdInput" 
+            inputmode="numeric" 
+            pattern="[0-9]*" 
+            placeholder="VD: 08013794..." 
+            class="w-full pl-10 pr-9 py-3 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-lg font-bold tracking-wider text-slate-900 placeholder:text-slate-400 outline-none transition"
+            autocomplete="off"
+            autofocus
+          >
+          <button 
+            type="button" 
+            id="clearGenIdBtn" 
+            class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600"
+          >
+            <i data-lucide="x-circle" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <button 
+          id="searchBtn" 
+          class="tap-scale px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold text-sm flex items-center justify-center space-x-1 shadow-md shadow-blue-500/20"
+        >
+          <i data-lucide="search" class="w-4 h-4"></i>
+          <span>Tra cứu</span>
+        </button>
+      </div>
+
+      <!-- Quick Tips -->
+      <div class="mt-2.5 flex items-center justify-between text-xs text-slate-500 px-1">
+        <span>Gõ đủ 8 số sẽ tự động kiểm tra</span>
+        <button id="quickSampleBtn" class="text-blue-600 hover:underline font-medium">Thử mẫu</button>
+      </div>
+    </div>
+
+    <!-- Alert / Status Notification -->
+    <div id="statusAlert" class="hidden p-3.5 rounded-xl text-sm font-medium border flex items-start space-x-2.5">
+      <i id="statusIcon" data-lucide="info" class="w-5 h-5 flex-shrink-0 mt-0.5"></i>
+      <div id="statusMessage" class="flex-grow"></div>
+    </div>
+
+    <!-- Loading Skeleton -->
+    <div id="loadingBox" class="hidden bg-white rounded-2xl p-6 border border-slate-200 text-center space-y-3">
+      <div class="inline-block animate-spin text-blue-600">
+        <i data-lucide="loader-2" class="w-8 h-8"></i>
+      </div>
+      <p class="text-sm font-medium text-slate-500">Đang tra cứu dữ liệu nhân viên...</p>
+    </div>
+
+    <!-- Card 2: Thông tin nhân viên & Lượt ném vòng -->
+    <div id="employeeCard" class="hidden bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden transition-all duration-300">
+      
+      <!-- Top info bar -->
+      <div class="bg-gradient-to-r from-slate-800 to-slate-900 text-white px-4 py-3 flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold text-slate-400 uppercase tracking-widest">GenID</span>
+          <p id="cardGenId" class="text-lg font-extrabold tracking-wider text-amber-300">--------</p>
+        </div>
+        <div class="text-right">
+          <span class="text-[11px] font-bold text-slate-400 uppercase tracking-widest">Phòng Ban</span>
+          <p id="cardDept" class="text-xs font-semibold text-slate-200 max-w-[180px] truncate">---</p>
+        </div>
+      </div>
+
+      <!-- Employee Fullname -->
+      <div class="p-4 border-b border-slate-100 bg-slate-50/50">
+        <div class="flex items-center space-x-2">
+          <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs">
+            SEHC
+          </div>
+          <div>
+            <h2 id="cardName" class="text-base font-bold text-slate-900 leading-snug">Họ Và Tên Nhân Viên</h2>
+            <p id="cardDivision" class="text-xs text-slate-500">Khối / Bộ phận</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Plays Statistics Badges -->
+      <div class="p-4 grid grid-cols-3 gap-2.5 bg-white text-center">
+        <!-- Granted -->
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+          <p class="text-[10px] font-bold uppercase text-slate-400">Được tặng</p>
+          <p id="cardGrantedPlays" class="text-xl font-bold text-slate-700 mt-0.5">0</p>
+          <span class="text-[10px] text-slate-400">lượt</span>
+        </div>
+        <!-- Used -->
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+          <p class="text-[10px] font-bold uppercase text-slate-400">Đã ném</p>
+          <p id="cardUsedPlays" class="text-xl font-bold text-slate-500 mt-0.5">0</p>
+          <span class="text-[10px] text-slate-400">lượt</span>
+        </div>
+        <!-- Remaining (Highlight) -->
+        <div id="cardRemainingWrapper" class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+          <p class="text-[10px] font-bold uppercase text-emerald-700">CÒN LẠI</p>
+          <p id="cardRemainingPlays" class="text-2xl font-black text-emerald-600 mt-0.5">0</p>
+          <span class="text-[10px] font-bold text-emerald-700">lượt ném</span>
+        </div>
+      </div>
+
+      <!-- Zero Plays Warning Banner (Rút gọn theo yêu cầu) -->
+      <div id="zeroPlaysWarning" class="hidden mx-4 mb-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 flex items-center space-x-2">
+        <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 flex-shrink-0"></i>
+        <p class="font-bold text-xs text-amber-900">Nhân viên đã hết lượt ném vòng!</p>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="p-4 pt-1 space-y-2.5">
+        <button 
+          id="usePlayBtn" 
+          class="tap-scale w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold text-base tracking-wide flex items-center justify-center space-x-2 shadow-lg shadow-emerald-600/30 transition disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none"
+        >
+          <i data-lucide="check-circle-2" class="w-5 h-5 flex-shrink-0"></i>
+          <span id="usePlayBtnText">XÁC NHẬN SỬ DỤNG HẾT LƯỢT NÉM</span>
+        </button>
+
+        <button 
+          id="nextPersonBtn" 
+          class="tap-scale w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-semibold text-xs flex items-center justify-center space-x-1.5 transition"
+        >
+          <i data-lucide="user-plus" class="w-4 h-4 text-slate-500"></i>
+          <span>Tra cứu người tiếp theo</span>
+        </button>
+      </div>
+
+    </div>
+
+    <!-- Card 3: Lịch sử ném vòng gần đây trong ca -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+      <div class="flex items-center justify-between mb-2.5">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center space-x-1">
+          <i data-lucide="history" class="w-4 h-4"></i>
+          <span>Lượt ném vừa thực hiện tại máy</span>
+        </h3>
+        <span id="sessionPlayCount" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
+      </div>
+
+      <div id="sessionHistoryList" class="space-y-2 text-xs">
+        <p class="text-slate-400 italic py-2 text-center">Chưa có lượt ném nào được xác nhận trong phiên này.</p>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="py-3 text-center text-xs text-slate-400 max-w-md mx-auto w-full border-t border-slate-200/60">
+    SEHC Festival 2026 • Ban Tổ Chức Festival • Ring Toss Game Module
+  </footer>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade">
+    <div class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-2xl space-y-4 border border-slate-100 transform transition-all">
+      <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center">
+        <i data-lucide="help-circle" class="w-7 h-7"></i>
+      </div>
+      <div class="text-center space-y-1">
+        <h4 id="modalConfirmTitle" class="text-base font-bold text-slate-900">Xác nhận sử dụng toàn bộ lượt ném?</h4>
+        <p class="text-xs text-slate-500">Toàn bộ lượt ném sẽ được dùng trong lượt này:</p>
+      </div>
+      <div class="p-3 rounded-xl bg-slate-50 text-xs space-y-1.5 border border-slate-200/60">
+        <div class="flex justify-between">
+          <span class="text-slate-500">Mã GenID:</span>
+          <span id="modalGenId" class="font-bold text-slate-800">--------</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-500">Họ và tên:</span>
+          <span id="modalName" class="font-bold text-slate-800 text-right">---</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-500">Số lượt sẽ dùng:</span>
+          <span id="modalRemaining" class="font-black text-emerald-600 text-sm">0 lượt</span>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button 
+          id="modalCancelBtn" 
+          class="tap-scale py-2.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 font-bold text-xs"
+        >
+          Hủy bỏ
+        </button>
+        <button 
+          id="modalConfirmBtn" 
+          class="tap-scale py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center space-x-1"
+        >
+          <span id="modalConfirmBtnText">Đồng ý dùng hết</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JavaScript Logic -->
+  <script>
+    // State
+    let currentEmployeeData = null;
+    let sessionHistory = [];
+    let localEmployeesDb = null;
+    let pollInterval = null; // Auto revalidation when card is visible
+
+    // Helper nạp employees.json khi chạy trên Live Server
+    async function getLocalEmployee(genId) {
+      if (!localEmployeesDb) {
+        try {
+          const res = await fetch('employees.json');
+          if (res.ok) {
+            localEmployeesDb = await res.json();
+          }
+        } catch (e) {
+          console.warn('Không thể nạp employees.json:', e);
+        }
+      }
+      if (localEmployeesDb) {
+        const cleanId = String(genId).trim();
+        if (localEmployeesDb[cleanId]) return localEmployeesDb[cleanId];
+        const matchKey = Object.keys(localEmployeesDb).find(k => 
+          k.toLowerCase() === cleanId.toLowerCase() || parseInt(k, 10) === parseInt(cleanId, 10)
+        );
+        if (matchKey) return localEmployeesDb[matchKey];
+      }
+      return null;
+    }
+
+    const Storage = {
+      getSales() {
+        try { return JSON.parse(localStorage.getItem('sehc_sales') || '[]'); } catch (e) { return []; }
+      },
+      getPlays() {
+        try { return JSON.parse(localStorage.getItem('sehc_game_plays') || '[]'); } catch (e) { return []; }
+      },
+      savePlays(arr) {
+        localStorage.setItem('sehc_game_plays', JSON.stringify(arr));
+      }
+    };
+
+    // DOM Elements
+    const genIdInput = document.getElementById('genIdInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const clearGenIdBtn = document.getElementById('clearGenIdBtn');
+    const quickSampleBtn = document.getElementById('quickSampleBtn');
+    const loadingBox = document.getElementById('loadingBox');
+    const employeeCard = document.getElementById('employeeCard');
+    const statusAlert = document.getElementById('statusAlert');
+    const statusMessage = document.getElementById('statusMessage');
+    const statusIcon = document.getElementById('statusIcon');
+
+    // Card Elements
+    const cardGenId = document.getElementById('cardGenId');
+    const cardDept = document.getElementById('cardDept');
+    const cardName = document.getElementById('cardName');
+    const cardDivision = document.getElementById('cardDivision');
+    const cardGrantedPlays = document.getElementById('cardGrantedPlays');
+    const cardUsedPlays = document.getElementById('cardUsedPlays');
+    const cardRemainingPlays = document.getElementById('cardRemainingPlays');
+    const cardRemainingWrapper = document.getElementById('cardRemainingWrapper');
+    const zeroPlaysWarning = document.getElementById('zeroPlaysWarning');
+    const usePlayBtn = document.getElementById('usePlayBtn');
+    const usePlayBtnText = document.getElementById('usePlayBtnText');
+    const nextPersonBtn = document.getElementById('nextPersonBtn');
+
+    // Modal Elements
+    const confirmModal = document.getElementById('confirmModal');
+    const modalConfirmTitle = document.getElementById('modalConfirmTitle');
+    const modalGenId = document.getElementById('modalGenId');
+    const modalName = document.getElementById('modalName');
+    const modalRemaining = document.getElementById('modalRemaining');
+    const modalCancelBtn = document.getElementById('modalCancelBtn');
+    const modalConfirmBtn = document.getElementById('modalConfirmBtn');
+    const modalConfirmBtnText = document.getElementById('modalConfirmBtnText');
+    const sessionHistoryList = document.getElementById('sessionHistoryList');
+    const sessionPlayCount = document.getElementById('sessionPlayCount');
+
+    // Initialize Icons
+    lucide.createIcons();
+
+    // Show Alert helper
+    function showAlert(msg, type = 'info') {
+      statusAlert.className = 'p-3.5 rounded-xl text-xs font-medium border flex items-start space-x-2.5';
+      if (type === 'error') {
+        statusAlert.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
+        statusIcon.setAttribute('data-lucide', 'alert-circle');
+      } else if (type === 'success') {
+        statusAlert.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+        statusIcon.setAttribute('data-lucide', 'check-circle');
+      } else if (type === 'warning') {
+        statusAlert.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-800');
+        statusIcon.setAttribute('data-lucide', 'alert-triangle');
+      } else {
+        statusAlert.classList.add('bg-blue-50', 'border-blue-200', 'text-blue-800');
+        statusIcon.setAttribute('data-lucide', 'info');
+      }
+      statusMessage.textContent = msg;
+      statusAlert.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function hideAlert() {
+      statusAlert.classList.add('hidden');
+    }
+
+    // Lookup GenID (Realtime Freshness with Cache-Busting)
+    async function checkInGenId(genId, isBackgroundPoll = false) {
+      const cleanId = String(genId || '').trim();
+      if (!cleanId) {
+        if (!isBackgroundPoll) {
+          showAlert('Vui lòng nhập mã GenID!', 'warning');
+          genIdInput.focus();
+        }
+        return;
+      }
+
+      if (!isBackgroundPoll) {
+        hideAlert();
+        loadingBox.classList.remove('hidden');
+        employeeCard.classList.add('hidden');
+      }
+
+      let fetchedData = null;
+
+      // 1. Thử gọi API Vercel với cache-busting (_t=timestamp) chống cache giữa các line
+      try {
+        const response = await fetch(`/api/game-plays?genId=${encodeURIComponent(cleanId)}&_t=${Date.now()}`, {
+          cache: 'no-store'
+        });
+        if (response.ok) {
+          const data = await response.json();
+          if (data.success) {
+            fetchedData = data;
+          }
+        }
+      } catch (err) {}
+
+      // 2. Nếu API không khả dụng (Đang mở bằng Live Server)
+      if (!fetchedData) {
+        const emp = await getLocalEmployee(cleanId);
+        if (emp) {
+          const sales = Storage.getSales().filter(s => s.gen_id === cleanId && !s.is_deleted);
+          const totalGranted = sales.reduce((acc, cur) => acc + (cur.granted_plays || 0), 0);
+          const plays = Storage.getPlays().filter(p => p.gen_id === cleanId);
+          const totalUsed = plays.reduce((acc, cur) => acc + (cur.used_plays || 0), 0);
+          const remainingPlays = Math.max(0, totalGranted - totalUsed);
+
+          fetchedData = {
+            success: true,
+            employee: emp,
+            totalGranted,
+            totalUsed,
+            remainingPlays
+          };
+        }
+      }
+
+      if (!isBackgroundPoll) {
+        loadingBox.classList.add('hidden');
+      }
+
+      if (!fetchedData) {
+        if (!isBackgroundPoll) {
+          showAlert(`Không tìm thấy nhân viên có GenID: ${cleanId}`, 'error');
+        }
+        return;
+      }
+
+      currentEmployeeData = fetchedData;
+      renderEmployeeCard(fetchedData);
+      startBackgroundPolling(cleanId);
+    }
+
+    // Background polling để đồng bộ realtime nếu nhiều PIC đang cùng thao tác
+    function startBackgroundPolling(genId) {
+      clearInterval(pollInterval);
+      pollInterval = setInterval(() => {
+        if (currentEmployeeData && currentEmployeeData.employee && currentEmployeeData.employee.genId === genId) {
+          checkInGenId(genId, true);
+        } else {
+          clearInterval(pollInterval);
+        }
+      }, 3500); // 3.5s poll
+    }
+
+    // Render Employee Card
+    function renderEmployeeCard(data) {
+      const emp = data.employee || {};
+      cardGenId.textContent = emp.genId || data.genId || 'N/A';
+      cardName.textContent = emp.name || 'Nhân viên SEHC';
+      cardDept.textContent = emp.department || 'SEHC';
+      cardDivision.textContent = emp.division ? `Khối: ${emp.division}` : 'Samsung HCMC CE Complex';
+
+      cardGrantedPlays.textContent = data.totalGranted || 0;
+      cardUsedPlays.textContent = data.totalUsed || 0;
+      cardRemainingPlays.textContent = data.remainingPlays || 0;
+
+      const plays = Number(data.remainingPlays) || 0;
+
+      if (plays > 0) {
+        cardRemainingWrapper.className = 'p-2.5 rounded-xl bg-emerald-50 border border-emerald-200';
+        cardRemainingPlays.className = 'text-2xl font-black text-emerald-600 mt-0.5';
+        zeroPlaysWarning.classList.add('hidden');
+        usePlayBtn.disabled = false;
+        usePlayBtn.classList.remove('opacity-40');
+        // Yêu cầu 1: Cập nhật chữ nút để thể hiện sử dụng HẾT TẤT CẢ lượt
+        usePlayBtnText.textContent = `XÁC NHẬN SỬ DỤNG HẾT ${plays} LƯỢT NÉM`;
+      } else {
+        cardRemainingWrapper.className = 'p-2.5 rounded-xl bg-rose-50 border border-rose-200';
+        cardRemainingPlays.className = 'text-2xl font-black text-rose-600 mt-0.5';
+        zeroPlaysWarning.classList.remove('hidden');
+        usePlayBtn.disabled = true;
+        usePlayBtn.classList.add('opacity-40');
+        usePlayBtnText.textContent = 'ĐÃ HẾT LƯỢT NÉM VÒNG';
+      }
+
+      employeeCard.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    // Redeem ALL Plays at once (Yêu cầu 1 & 2: Dùng hết lượt, Atomic & Khóa nút tức thì chống giật lag)
+    async function redeemPlay() {
+      if (!currentEmployeeData || currentEmployeeData.remainingPlays <= 0) {
+        showAlert('Nhân viên đã hết lượt ném vòng!', 'warning');
+        return;
+      }
+
+      const totalPlaysToUse = currentEmployeeData.remainingPlays;
+
+      // Khóa nút tức thì để ngăn PIC vô tình bấm đúp hoặc lag mạng
+      modalConfirmBtn.disabled = true;
+      modalConfirmBtnText.textContent = 'Đang xử lý...';
+
+      let success = false;
+      let usedCount = totalPlaysToUse;
+
+      // 1. Thử gọi API backend Vercel với cờ redeemAll: true
+      try {
+        const response = await fetch('/api/game-plays', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            genId: currentEmployeeData.employee.genId,
+            usedPlays: totalPlaysToUse,
+            redeemAll: true,
+            note: `Ném vòng SEHC Festival 2026 - Sử dụng hết ${totalPlaysToUse} lượt`
+          })
+        });
+        if (response.ok) {
+          const result = await response.json();
+          if (result.success) {
+            success = true;
+            usedCount = result.usedCount || totalPlaysToUse;
+          }
+        }
+      } catch (err) {}
+
+      // 2. Local Fallback cho Live Server
+      if (!success) {
+        const plays = Storage.getPlays();
+        plays.push({
+          id: 'gp_local_' + Date.now(),
+          gen_id: currentEmployeeData.employee.genId,
+          used_plays: totalPlaysToUse,
+          played_at: new Date().toISOString()
+        });
+        Storage.savePlays(plays);
+        success = true;
+      }
+
+      confirmModal.classList.add('hidden');
+      modalConfirmBtn.disabled = false;
+      modalConfirmBtnText.textContent = 'Đồng ý dùng hết';
+
+      if (success) {
+        // Rung nhẹ máy để PIC cảm nhận phản hồi ngay lập tức
+        if (navigator.vibrate) navigator.vibrate(60);
+
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        sessionHistory.unshift({
+          genId: currentEmployeeData.employee.genId,
+          name: currentEmployeeData.employee.name,
+          time: timeStr,
+          plays: usedCount
+        });
+        updateSessionHistory();
+
+        // Cập nhật trạng thái ngay lập tức về 0 lượt
+        currentEmployeeData.totalUsed = (currentEmployeeData.totalUsed || 0) + usedCount;
+        currentEmployeeData.remainingPlays = 0;
+        renderEmployeeCard(currentEmployeeData);
+
+        showAlert(`✅ Đã trừ thành công toàn bộ ${usedCount} lượt ném cho [${currentEmployeeData.employee.name}]!`, 'success');
+      } else {
+        showAlert('Lỗi khi trừ lượt ném! Vui lòng thử lại.', 'error');
+      }
+    }
+
+    function updateSessionHistory() {
+      sessionPlayCount.textContent = sessionHistory.length;
+      if (sessionHistory.length === 0) {
+        sessionHistoryList.innerHTML = '<p class="text-slate-400 italic py-2 text-center">Chưa có lượt ném nào được xác nhận trong phiên này.</p>';
+        return;
+      }
+
+      sessionHistoryList.innerHTML = sessionHistory.slice(0, 5).map(item => `
+        <div class="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-100">
+          <div class="flex items-center space-x-2 truncate">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 flex-shrink-0"></span>
+            <span class="font-bold text-slate-800">${item.genId}</span>
+            <span class="text-slate-600 truncate">${item.name}</span>
+          </div>
+          <span class="text-[11px] font-bold text-emerald-600 font-mono flex-shrink-0">-${item.plays} lượt (${item.time})</span>
+        </div>
+      `).join('');
+    }
+
+    // Event Listeners
+    searchBtn.addEventListener('click', () => {
+      checkInGenId(genIdInput.value);
+    });
+
+    genIdInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        checkInGenId(genIdInput.value);
+      }
+    });
+
+    genIdInput.addEventListener('input', () => {
+      const val = genIdInput.value.trim();
+      clearGenIdBtn.classList.toggle('hidden', val.length === 0);
+      if (val.length === 8 && /^\d+$/.test(val)) {
+        checkInGenId(val);
+      }
+    });
+
+    clearGenIdBtn.addEventListener('click', () => {
+      genIdInput.value = '';
+      clearGenIdBtn.classList.add('hidden');
+      genIdInput.focus();
+    });
+
+    quickSampleBtn.addEventListener('click', () => {
+      genIdInput.value = '08013794';
+      clearGenIdBtn.classList.remove('hidden');
+      checkInGenId('08013794');
+    });
+
+    usePlayBtn.addEventListener('click', () => {
+      if (!currentEmployeeData || currentEmployeeData.remainingPlays <= 0) return;
+      modalConfirmTitle.textContent = `Xác nhận dùng hết ${currentEmployeeData.remainingPlays} lượt ném?`;
+      modalGenId.textContent = currentEmployeeData.employee.genId;
+      modalName.textContent = currentEmployeeData.employee.name;
+      modalRemaining.textContent = `${currentEmployeeData.remainingPlays} lượt`;
+      modalConfirmBtnText.textContent = `Đồng ý dùng hết ${currentEmployeeData.remainingPlays} lượt`;
+      confirmModal.classList.remove('hidden');
+    });
+
+    modalCancelBtn.addEventListener('click', () => {
+      confirmModal.classList.add('hidden');
+    });
+
+    modalConfirmBtn.addEventListener('click', () => {
+      redeemPlay();
+    });
+
+    nextPersonBtn.addEventListener('click', () => {
+      clearInterval(pollInterval);
+      currentEmployeeData = null;
+      employeeCard.classList.add('hidden');
+      hideAlert();
+      genIdInput.value = '';
+      clearGenIdBtn.classList.add('hidden');
+      genIdInput.focus();
+    });
+
+    // Auto-refresh when tab comes back into view
+    window.addEventListener('focus', () => {
+      if (currentEmployeeData && currentEmployeeData.employee) {
+        checkInGenId(currentEmployeeData.employee.genId, true);
+      }
+    });
+  </script>
+</body>
+</html>
