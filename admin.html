@@ -1415,7 +1415,7 @@
 
     csModalSubmitBtn.addEventListener('click', async () => {
       csModalSubmitBtn.disabled = true;
-      csModalSubmitBtn.textContent = 'Đang lưu...';
+      csModalSubmitBtn.textContent = 'Đang lưu vào Supabase...';
 
       const q10 = parseInt(qty10k.value, 10) || 0;
       const q20 = parseInt(qty20k.value, 10) || 0;
@@ -1438,27 +1438,31 @@
 
       let savedOk = false;
       let txRecord = null;
+      let apiErrorMsg = '';
 
-      // 1. Thử gọi API backend
+      // 1. Thử gọi API backend Vercel
       try {
-        const res = await fetch('/api/sales', {
+        const res = await safeFetchJson('/api/sales', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.success) {
-            savedOk = true;
-            txRecord = data.transaction;
-          }
+
+        if (res.ok && res.data && res.data.success) {
+          savedOk = true;
+          txRecord = res.data.transaction;
+        } else if (res.data && res.data.message) {
+          apiErrorMsg = res.data.message;
+        } else if (res.error) {
+          apiErrorMsg = res.error;
         }
       } catch (err) {
-        // Fallback to local
+        apiErrorMsg = err.message;
       }
 
-      // 2. Local Fallback cho Live Server
-      if (!savedOk) {
+      // 2. Chỉ fallback LocalStorage khi đang chạy trên Live Server / Offline local
+      const isLiveServer = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost';
+      if (!savedOk && isLiveServer) {
         txRecord = {
           id: 'local_' + Date.now(),
           gen_id: payload.genId,
@@ -1485,7 +1489,8 @@
       csModalSubmitBtn.textContent = 'Xác Nhận & Lưu';
 
       if (savedOk && txRecord) {
-        showGlobalAlert(`✅ Bán phiếu thành công cho [${selectedEmployee.name}]! Tổng tiền: ${fmtVnd(txRecord.total_vnd)} - Tặng: ${txRecord.granted_plays} lượt ném`, 'success');
+        const sourceLabel = txRecord.id && txRecord.id.startsWith('local_') ? '(Lưu Local Live Server)' : '(Đã ghi Supabase Cloud)';
+        showGlobalAlert(`✅ Bán phiếu thành công ${sourceLabel}! Tổng tiền: ${fmtVnd(txRecord.total_vnd)} - Tặng: ${txRecord.granted_plays} lượt ném`, 'success');
         // Reset Form
         saleGenId.value = '';
         selectedEmployee = null;
@@ -1498,7 +1503,11 @@
         saleGenId.focus();
         loadAllData();
       } else {
-        showGlobalAlert('Lỗi khi lưu giao dịch bán phiếu', 'error');
+        const errMsg = apiErrorMsg || 'Không thể lưu vào Supabase Cloud. Hãy kiểm tra biến môi trường Vercel và bấm Redeploy!';
+        showGlobalAlert(`❌ ${errMsg}`, 'error');
+        alert(`❌ Lỗi lưu giao dịch vào Supabase:
+
+${errMsg}`);
       }
     });
 
@@ -1986,7 +1995,31 @@
     });
 
     // Load initial data
+        async function checkSupabaseHealth() {
+      try {
+        const res = await safeFetchJson('/api/status');
+        const badge = document.getElementById('runtimeModeText');
+        const badgeWrapper = document.getElementById('runtimeModeBadge');
+        if (badge && badgeWrapper && res.ok && res.data && res.data.supabase) {
+          const sb = res.data.supabase;
+          if (sb.status === 'connected') {
+            badge.textContent = '🟢 Supabase Cloud: OK';
+            badgeWrapper.className = 'hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
+          } else if (!sb.hasKey) {
+            badge.textContent = '🟡 Cần Redeploy Vercel';
+            badgeWrapper.className = 'hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/30';
+            badgeWrapper.title = 'Vercel chưa nạp biến môi trường. Hãy vào Vercel bấm Redeploy.';
+          } else {
+            badge.textContent = '🔴 Lỗi Supabase DB';
+            badgeWrapper.className = 'hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-500/20 text-rose-300 border border-rose-400/30';
+            badgeWrapper.title = sb.message || 'Lỗi DB';
+          }
+        }
+      } catch (e) {}
+    }
+
     function loadAllData() {
+      checkSupabaseHealth();
       recalcSale();
       loadBoothRevenues();
       loadDashboardStats();
