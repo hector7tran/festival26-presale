@@ -35,7 +35,9 @@ module.exports = async (req, res) => {
     try {
       const body = req.body || {};
       const boothId = parseInt(body.boothId, 10);
-      const reporterName = String(body.reporterName || '').trim();
+      const reporterPic = String(body.reporterPic || body.reporterName || '').trim();
+      const leaderName = String(body.leaderName || '').trim();
+      const leaderPhone = String(body.leaderPhone || '').trim();
       const qty10k = Math.max(0, parseInt(body.qty10k, 10) || 0);
       const qty20k = Math.max(0, parseInt(body.qty20k, 10) || 0);
       const qty50k = Math.max(0, parseInt(body.qty50k, 10) || 0);
@@ -44,8 +46,14 @@ module.exports = async (req, res) => {
       if (!booth) {
         return res.status(400).json({ success: false, message: 'Gian hàng không hợp lệ (Phải từ 1 đến 7)' });
       }
-      if (!reporterName) {
-        return res.status(400).json({ success: false, message: 'Vui lòng nhập tên người báo cáo doanh thu' });
+      if (!leaderName) {
+        return res.status(400).json({ success: false, message: 'Vui lòng nhập tên trưởng gian hàng!' });
+      }
+      if (!leaderPhone) {
+        return res.status(400).json({ success: false, message: 'Vui lòng nhập số điện thoại trưởng gian hàng!' });
+      }
+      if (!reporterPic) {
+        return res.status(400).json({ success: false, message: 'Vui lòng chọn PIC nhập báo cáo!' });
       }
 
       const totalVnd = (qty10k * 10000) + (qty20k * 20000) + (qty50k * 50000);
@@ -57,11 +65,14 @@ module.exports = async (req, res) => {
         booth_id: booth.id,
         booth_name: booth.boothName,
         department: booth.department,
+        leader_name: leaderName,
+        leader_phone: leaderPhone,
+        reporter_pic: reporterPic,
+        reporter_name: reporterPic,
         qty_10k: qty10k,
         qty_20k: qty20k,
         qty_50k: qty50k,
         total_vnd: totalVnd,
-        reporter_name: reporterName,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
         is_deleted: false
@@ -74,7 +85,10 @@ module.exports = async (req, res) => {
           .select()
           .single();
 
-        if (error) throw error;
+        if (error) {
+          console.error('Supabase insert error:', error);
+          return res.status(500).json({ success: false, message: `Lỗi Supabase: ${error.message}` });
+        }
         return res.status(201).json({ success: true, revenue: data });
       } else {
         newReport.id = 'rev_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
@@ -103,7 +117,9 @@ module.exports = async (req, res) => {
       const qty10k = Math.max(0, parseInt(body.qty10k, 10) || 0);
       const qty20k = Math.max(0, parseInt(body.qty20k, 10) || 0);
       const qty50k = Math.max(0, parseInt(body.qty50k, 10) || 0);
-      const reporterName = String(body.reporterName || '').trim();
+      const reporterPic = String(body.reporterPic || body.reporterName || '').trim();
+      const leaderName = String(body.leaderName || '').trim();
+      const leaderPhone = String(body.leaderPhone || '').trim();
       const totalVnd = (qty10k * 10000) + (qty20k * 20000) + (qty50k * 50000);
 
       const updates = {
@@ -113,7 +129,13 @@ module.exports = async (req, res) => {
         total_vnd: totalVnd,
         updated_at: new Date().toISOString()
       };
-      if (reporterName) updates.reporter_name = reporterName;
+      if (reporterPic) {
+        updates.reporter_pic = reporterPic;
+        updates.reporter_name = reporterPic;
+      }
+      if (leaderName) updates.leader_name = leaderName;
+      if (leaderPhone) updates.leader_phone = leaderPhone;
+
       if (body.boothId) {
         const b = BOOTHS.find(item => item.id === parseInt(body.boothId, 10));
         if (b) {

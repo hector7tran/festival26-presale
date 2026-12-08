@@ -26,15 +26,15 @@ if (SUPABASE_URL && SUPABASE_KEY) {
   }
 }
 
-// Danh mục cố định 7 gian hàng
+// Danh mục cố định 7 gian hàng kèm Trưởng gian và SĐT
 const BOOTHS = [
-  { id: 1, department: 'Quality Management G', boothName: 'CS Home' },
-  { id: 2, department: 'VD Facility G', boothName: 'Happy Beginning' },
-  { id: 3, department: 'DA S/W R&D G', boothName: 'Mlem Station' },
-  { id: 4, department: 'V/C Quality Assurance G', boothName: 'Chua lè chua lét' },
-  { id: 5, department: 'REF & W/M Quality Assurance G', boothName: 'Tiệm trà và ăn vặt Tỷ phú' },
-  { id: 6, department: 'REF Production G', boothName: 'Hoàng tử tóc vàng' },
-  { id: 7, department: 'Living Production G', boothName: 'Công chúa tóc mây' }
+  { id: 1, department: 'Quality Management G', boothName: 'CS Home', leaderName: 'Nguyễn Thị Ngọc Hân', phone: '0775850295' },
+  { id: 2, department: 'VD Facility G', boothName: 'Happy Beginning', leaderName: 'Nguyễn Thị Hạnh', phone: '0902479171' },
+  { id: 3, department: 'DA S/W R&D G', boothName: 'Mlem Station', leaderName: 'Nguyễn Ngọc Đường', phone: '0349519794' },
+  { id: 4, department: 'V/C Quality Assurance G', boothName: 'Chua lè chua lét', leaderName: 'Nguyễn Văn Chinh', phone: '0902941186' },
+  { id: 5, department: 'REF & W/M Quality Assurance G', boothName: 'Tiệm trà và ăn vặt Tỷ phú', leaderName: 'Nguyễn Thị Vân Anh', phone: '0347466587' },
+  { id: 6, department: 'REF Production G', boothName: 'Tiệm trà Teddy', leaderName: 'Nguyễn Văn Phúc', phone: '0949146771' },
+  { id: 7, department: 'Living Production G', boothName: 'Công chúa tóc mây', leaderName: 'Nguyễn Quang Sang', phone: '0385443873' }
 ];
 
 // Cache danh sách nhân viên

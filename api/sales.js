@@ -25,8 +25,7 @@ module.exports = async (req, res) => {
         return res.status(200).json({ 
           success: true, 
           sales: active, 
-          source: 'local_memory',
-          warning: 'Vercel chưa nhận SUPABASE_SERVICE_ROLE_KEY! Hãy Redeploy trên Vercel.' 
+          source: 'local_memory'
         });
       }
     } catch (err) {
@@ -39,7 +38,7 @@ module.exports = async (req, res) => {
   if (req.method === 'POST') {
     try {
       const body = req.body || {};
-      const { genId, employeeName, department, note } = body;
+      const { genId, employeeName, department, note, sellerPic } = body;
       const qty10k = Math.max(0, parseInt(body.qty10k, 10) || 0);
       const qty20k = Math.max(0, parseInt(body.qty20k, 10) || 0);
       const qty50k = Math.max(0, parseInt(body.qty50k, 10) || 0);
@@ -48,6 +47,10 @@ module.exports = async (req, res) => {
 
       if (!genId || !employeeName) {
         return res.status(400).json({ success: false, message: 'Thiếu thông tin nhân viên (GenID / Tên)' });
+      }
+
+      if (!sellerPic || !String(sellerPic).trim()) {
+        return res.status(400).json({ success: false, message: 'Vui lòng chọn PIC bán phiếu!' });
       }
 
       const totalVnd = (qty10k * 10000) + (qty20k * 20000) + (qty50k * 50000);
@@ -68,6 +71,7 @@ module.exports = async (req, res) => {
         granted_plays: grantedPlays,
         payment_method: paymentMethod,
         presale: presale,
+        seller_pic: String(sellerPic).trim(),
         note: note || '',
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
@@ -85,16 +89,14 @@ module.exports = async (req, res) => {
           console.error('Supabase insert error:', error);
           return res.status(500).json({ 
             success: false, 
-            message: `Lỗi Supabase (${error.code || 'DB'}): ${error.message}. Hãy kiểm tra xem bạn đã chạy file supabase/schema.sql chưa!` 
+            message: `Lỗi Supabase (${error.code || 'DB'}): ${error.message}` 
           });
         }
         return res.status(201).json({ success: true, transaction: data, source: 'supabase' });
       } else {
-        // Nếu không có Supabase key trên server Vercel
-        return res.status(500).json({ 
-          success: false, 
-          message: 'Vercel chưa nhận được SUPABASE_SERVICE_ROLE_KEY! Sau khi thêm biến môi trường, bạn cần vào tab Deployments trên Vercel bấm Redeploy.' 
-        });
+        newTransaction.id = 'loc_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
+        localSales.unshift(newTransaction);
+        return res.status(201).json({ success: true, transaction: newTransaction, source: 'local_memory' });
       }
     } catch (err) {
       console.error('Error creating sale:', err);
@@ -137,6 +139,7 @@ module.exports = async (req, res) => {
       if (body.genId) updates.gen_id = String(body.genId).trim();
       if (body.employeeName) updates.employee_name = String(body.employeeName).trim();
       if (body.department) updates.department = String(body.department).trim();
+      if (body.sellerPic) updates.seller_pic = String(body.sellerPic).trim();
 
       if (supabase) {
         const { data, error } = await supabase
@@ -149,7 +152,12 @@ module.exports = async (req, res) => {
         if (error) throw error;
         return res.status(200).json({ success: true, transaction: data });
       } else {
-        return res.status(500).json({ success: false, message: 'Chưa cấu hình Supabase Key trên Vercel' });
+        const idx = localSales.findIndex(s => s.id === id);
+        if (idx !== -1) {
+          localSales[idx] = { ...localSales[idx], ...updates };
+          return res.status(200).json({ success: true, transaction: localSales[idx] });
+        }
+        return res.status(404).json({ success: false, message: 'Không tìm thấy giao dịch' });
       }
     } catch (err) {
       console.error('Error updating sale:', err);
@@ -179,7 +187,9 @@ module.exports = async (req, res) => {
         if (error) throw error;
         return res.status(200).json({ success: true, message: 'Đã xóa giao dịch thành công' });
       } else {
-        return res.status(500).json({ success: false, message: 'Chưa cấu hình Supabase Key trên Vercel' });
+        const itm = localSales.find(s => s.id === id);
+        if (itm) itm.is_deleted = true;
+        return res.status(200).json({ success: true, message: 'Đã xóa giao dịch thành công' });
       }
     } catch (err) {
       console.error('Error deleting sale:', err);

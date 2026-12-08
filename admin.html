@@ -178,6 +178,28 @@
             <span class="text-xs text-slate-400 font-medium">SEHC Festival 2026</span>
           </div>
 
+                    <!-- 0. Chọn PIC Bán Phiếu -->
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">
+              Chọn PIC Bán Phiếu <span class="text-rose-500">*</span>
+            </label>
+            <select 
+              id="salePic" 
+              class="w-full py-2.5 px-3 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 font-bold text-slate-800 outline-none text-xs bg-white"
+              required
+            >
+              <option value="" disabled selected>-- Chọn PIC bán phiếu --</option>
+              <option value="H.Trang">H.Trang</option>
+              <option value="H.Vân">H.Vân</option>
+              <option value="K.Hiền">K.Hiền</option>
+              <option value="T.Trúc">T.Trúc</option>
+              <option value="H.Long">H.Long</option>
+              <option value="T.Sương">T.Sương</option>
+              <option value="V.Khoa">V.Khoa</option>
+              <option value="N.Hoa">N.Hoa</option>
+            </select>
+          </div>
+
           <!-- 1. GenID Input & Lookup -->
           <div>
             <label class="block text-xs font-bold uppercase text-slate-500 mb-1">
@@ -433,10 +455,10 @@
               <tr class="bg-slate-50 text-slate-500 uppercase tracking-wider font-bold border-b border-slate-200">
                 <th class="py-2.5 px-3">Thời gian</th>
                 <th class="py-2.5 px-3">Gian hàng</th>
-                <th class="py-2.5 px-3">Phòng ban</th>
+                <th class="py-2.5 px-3">Trưởng gian (SĐT)</th>
                 <th class="py-2.5 px-3">Chi tiết vé</th>
                 <th class="py-2.5 px-3 text-right">Tổng tiền</th>
-                <th class="py-2.5 px-3">Người báo cáo</th>
+                <th class="py-2.5 px-3">PIC nhập</th>
                 <th class="py-2.5 px-3 text-center">Thao tác</th>
               </tr>
             </thead>
@@ -583,6 +605,7 @@
                 <th class="py-2.5 px-3">Vé (10k / 20k / 50k)</th>
                 <th class="py-2.5 px-3 text-right">Tổng tiền</th>
                 <th class="py-2.5 px-3 text-center">PTTT</th>
+                <th class="py-2.5 px-3 text-center">PIC bán</th>
                 <th class="py-2.5 px-3 text-center">Presale</th>
                 <th class="py-2.5 px-3 text-center">Lượt ném</th>
                 <th class="py-2.5 px-3 text-center">Thao tác</th>
@@ -692,7 +715,11 @@
           <span class="text-slate-500">Số lượng phiếu:</span>
           <span id="csModalTickets" class="font-bold text-slate-800 text-right">---</span>
         </div>
-        <div class="flex justify-between">
+                <div class="flex justify-between">
+          <span class="text-slate-500">PIC bán phiếu:</span>
+          <span id="csModalPic" class="font-bold text-blue-700">---</span>
+        </div>
+<div class="flex justify-between">
           <span class="text-slate-500">Phương thức:</span>
           <span id="csModalPayment" class="font-bold text-slate-800">---</span>
         </div>
@@ -739,7 +766,7 @@
             <option value="3">3. DA S/W R&D G — Mlem Station</option>
             <option value="4">4. V/C Quality Assurance G — Chua lè chua lét</option>
             <option value="5">5. REF & W/M Quality Assurance G — Tiệm trà và ăn vặt Tỷ phú</option>
-            <option value="6">6. REF Production G — Hoàng tử tóc vàng</option>
+            <option value="6">6. REF Production G — Tiệm trà Teddy</option>
             <option value="7">7. Living Production G — Công chúa tóc mây</option>
           </select>
         </div>
@@ -767,10 +794,32 @@
           </div>
         </div>
 
-        <!-- Tên người báo cáo -->
+        <!-- Trưởng Gian Hàng & SĐT (Autofill & Editable) -->
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Trưởng Gian Hàng <span class="text-rose-500">*</span></label>
+            <input type="text" id="bLeaderName" placeholder="Tên trưởng gian..." class="w-full py-2 px-2.5 rounded-xl border border-slate-300 font-bold text-slate-800 outline-none" required>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Số Điện Thoại <span class="text-rose-500">*</span></label>
+            <input type="text" id="bLeaderPhone" placeholder="SĐT liên hệ..." class="w-full py-2 px-2.5 rounded-xl border border-slate-300 font-bold text-slate-800 outline-none" required>
+          </div>
+        </div>
+
+        <!-- PIC Nhập Báo Cáo -->
         <div>
-          <label class="block font-bold text-slate-600 mb-1">Tên Người Báo Cáo Doanh Thu <span class="text-rose-500">*</span></label>
-          <input type="text" id="bReporterName" placeholder="VD: Nguyễn Văn A..." class="w-full py-2 px-3 rounded-xl border border-slate-300 font-semibold outline-none">
+          <label class="block font-bold text-slate-600 mb-1">PIC Nhập Báo Cáo <span class="text-rose-500">*</span></label>
+          <select id="bReporterPic" class="w-full py-2 px-3 rounded-xl border border-slate-300 font-bold text-slate-800 outline-none text-xs bg-white" required>
+            <option value="" disabled selected>-- Chọn PIC nhập báo cáo --</option>
+            <option value="H.Trang">H.Trang</option>
+            <option value="H.Vân">H.Vân</option>
+            <option value="K.Hiền">K.Hiền</option>
+            <option value="T.Trúc">T.Trúc</option>
+            <option value="H.Long">H.Long</option>
+            <option value="T.Sương">T.Sương</option>
+            <option value="V.Khoa">V.Khoa</option>
+            <option value="N.Hoa">N.Hoa</option>
+          </select>
         </div>
 
         <!-- Mã PIN nếu đang Edit -->
@@ -851,15 +900,15 @@
     let selectedEmployee = null;
     let pendingAction = null; // { type: 'delete_sale' | 'delete_booth', id: ... }
 
-    // Cố định 7 gian hàng
+    // Cố định 7 gian hàng kèm Trưởng gian và SĐT
     const BOOTHS = [
-      { id: 1, department: 'Quality Management G', boothName: 'CS Home' },
-      { id: 2, department: 'VD Facility G', boothName: 'Happy Beginning' },
-      { id: 3, department: 'DA S/W R&D G', boothName: 'Mlem Station' },
-      { id: 4, department: 'V/C Quality Assurance G', boothName: 'Chua lè chua lét' },
-      { id: 5, department: 'REF & W/M Quality Assurance G', boothName: 'Tiệm trà và ăn vặt Tỷ phú' },
-      { id: 6, department: 'REF Production G', boothName: 'Hoàng tử tóc vàng' },
-      { id: 7, department: 'Living Production G', boothName: 'Công chúa tóc mây' }
+      { id: 1, department: 'Quality Management G', boothName: 'CS Home', leaderName: 'Nguyễn Thị Ngọc Hân', phone: '0775850295' },
+      { id: 2, department: 'VD Facility G', boothName: 'Happy Beginning', leaderName: 'Nguyễn Thị Hạnh', phone: '0902479171' },
+      { id: 3, department: 'DA S/W R&D G', boothName: 'Mlem Station', leaderName: 'Nguyễn Ngọc Đường', phone: '0349519794' },
+      { id: 4, department: 'V/C Quality Assurance G', boothName: 'Chua lè chua lét', leaderName: 'Nguyễn Văn Chinh', phone: '0902941186' },
+      { id: 5, department: 'REF & W/M Quality Assurance G', boothName: 'Tiệm trà và ăn vặt Tỷ phú', leaderName: 'Nguyễn Thị Vân Anh', phone: '0347466587' },
+      { id: 6, department: 'REF Production G', boothName: 'Tiệm trà Teddy', leaderName: 'Nguyễn Văn Phúc', phone: '0949146771' },
+      { id: 7, department: 'Living Production G', boothName: 'Công chúa tóc mây', leaderName: 'Nguyễn Quang Sang', phone: '0385443873' }
     ];
 
     // Local in-memory DB for Live Server
@@ -939,6 +988,11 @@
     const closeGlobalAlertBtn = document.getElementById('closeGlobalAlertBtn');
 
     // Sale Elements
+    const salePic = document.getElementById('salePic');
+    const csModalPic = document.getElementById('csModalPic');
+    const bLeaderName = document.getElementById('bLeaderName');
+    const bLeaderPhone = document.getElementById('bLeaderPhone');
+    const bReporterPic = document.getElementById('bReporterPic');
     const saleGenId = document.getElementById('saleGenId');
     const saleLookupBtn = document.getElementById('saleLookupBtn');
     const saleEmpName = document.getElementById('saleEmpName');
@@ -981,7 +1035,7 @@
     const bQty20k = document.getElementById('bQty20k');
     const bQty50k = document.getElementById('bQty50k');
     const bTotalRevenue = document.getElementById('bTotalRevenue');
-    const bReporterName = document.getElementById('bReporterName');
+    
     const boothEditId = document.getElementById('boothEditId');
     const bPinWrapper = document.getElementById('bPinWrapper');
     const bEditPin = document.getElementById('bEditPin');
@@ -1360,6 +1414,13 @@
 
     // Open Confirm Sale Modal (Auto Lookup if needed & try/finally protected)
     openConfirmSaleModalBtn.addEventListener('click', async () => {
+      const pic = salePic ? salePic.value : '';
+      if (!pic) {
+        showGlobalAlert('Vui lòng chọn PIC bán phiếu!', 'error');
+        if (salePic) salePic.focus();
+        return;
+      }
+
       const genId = saleGenId.value.trim();
       if (!genId) {
         showGlobalAlert('Vui lòng nhập mã GenID nhân viên!', 'error');
@@ -1401,6 +1462,7 @@
       const isPresale = salePresaleToggle.checked;
       const plays = isPresale ? Math.floor(total / 300000) : 0;
 
+      if (csModalPic) csModalPic.textContent = salePic ? salePic.value : '---';
       csModalEmp.textContent = `${selectedEmployee.name} (${selectedEmployee.department})`;
       csModalGenId.textContent = selectedEmployee.genId;
       csModalTickets.textContent = `10k: ${q10} | 20k: ${q20} | 50k: ${q50}`;
@@ -1433,7 +1495,8 @@
         qty20k: q20,
         qty50k: q50,
         paymentMethod: pMethod,
-        presale: isPresale
+        presale: isPresale,
+        sellerPic: salePic ? salePic.value : ''
       };
 
       let savedOk = false;
@@ -1493,6 +1556,7 @@
         showGlobalAlert(`✅ Bán phiếu thành công ${sourceLabel}! Tổng tiền: ${fmtVnd(txRecord.total_vnd)} - Tặng: ${txRecord.granted_plays} lượt ném`, 'success');
         // Reset Form
         saleGenId.value = '';
+        // Giữ nguyên PIC bán phiếu để bán tiếp cho khách sau thuận tiện
         selectedEmployee = null;
         saleEmpName.textContent = 'Chưa chọn nhân viên';
         saleEmpDept.textContent = '---';
@@ -1524,7 +1588,23 @@ ${errMsg}`);
       inp.addEventListener('input', recalcBoothForm);
     });
 
+        // Autofill Trưởng gian hàng & Số điện thoại khi chọn gian hàng
+    function autofillBoothLeader() {
+      const bId = parseInt(boothSelect.value, 10);
+      const b = BOOTHS.find(item => item.id === bId);
+      if (b && bLeaderName && bLeaderPhone) {
+        bLeaderName.value = b.leaderName || '';
+        bLeaderPhone.value = b.phone || '';
+      }
+    }
+    if (boothSelect) {
+      boothSelect.addEventListener('change', autofillBoothLeader);
+    }
+
     openAddRevenueModalBtn.addEventListener('click', () => {
+      boothSelect.value = '1';
+      autofillBoothLeader();
+      if (bReporterPic) bReporterPic.value = '';
       boothEditId.value = '';
       document.getElementById('boothModalTitle').innerHTML = '<i data-lucide="store" class="w-4 h-4 text-indigo-600"></i><span>Báo Cáo Doanh Thu Gian Hàng</span>';
       bQty10k.value = 0;
@@ -1545,12 +1625,25 @@ ${errMsg}`);
       const q10 = parseInt(bQty10k.value, 10) || 0;
       const q20 = parseInt(bQty20k.value, 10) || 0;
       const q50 = parseInt(bQty50k.value, 10) || 0;
-      const rep = bReporterName.value.trim();
+      const repPic = bReporterPic ? bReporterPic.value : '';
+      const leadName = bLeaderName ? bLeaderName.value.trim() : '';
+      const leadPhone = bLeaderPhone ? bLeaderPhone.value.trim() : '';
       const editId = boothEditId.value;
       const pin = bEditPin.value.trim();
 
-      if (!rep) {
-        alert('Vui lòng nhập tên người báo cáo!');
+      if (!leadName) {
+        alert('Vui lòng nhập tên trưởng gian hàng!');
+        if (bLeaderName) bLeaderName.focus();
+        return;
+      }
+      if (!leadPhone) {
+        alert('Vui lòng nhập số điện thoại trưởng gian hàng!');
+        if (bLeaderPhone) bLeaderPhone.focus();
+        return;
+      }
+      if (!repPic) {
+        alert('Vui lòng chọn PIC nhập báo cáo!');
+        if (bReporterPic) bReporterPic.focus();
         return;
       }
       const totalVnd = (q10 * 10000 + q20 * 20000 + q50 * 50000);
@@ -1566,7 +1659,10 @@ ${errMsg}`);
         qty10k: q10,
         qty20k: q20,
         qty50k: q50,
-        reporterName: rep
+        reporterPic: repPic,
+        reporterName: repPic,
+        leaderName: leadName,
+        leaderPhone: leadPhone
       };
       if (editId) {
         payload.id = editId;
@@ -1609,7 +1705,7 @@ ${errMsg}`);
               qty_20k: q20,
               qty_50k: q50,
               total_vnd: totalVnd,
-              reporter_name: rep,
+              reporter_name: repPic, reporter_pic: repPic, leader_name: leadName, leader_phone: leadPhone,
               updated_at: new Date().toISOString()
             };
             Storage.saveRevenues(curRevs);
@@ -1625,7 +1721,7 @@ ${errMsg}`);
             qty_20k: q20,
             qty_50k: q50,
             total_vnd: totalVnd,
-            reporter_name: rep,
+            reporter_name: repPic, reporter_pic: repPic, leader_name: leadName, leader_phone: leadPhone,
             created_at: new Date().toISOString(),
             is_deleted: false
           });
@@ -1672,11 +1768,17 @@ ${errMsg}`);
         return `
           <tr class="hover:bg-slate-50 transition">
             <td class="py-2.5 px-3 font-mono text-slate-500">${timeStr}</td>
-            <td class="py-2.5 px-3 font-bold text-slate-900">${item.booth_name}</td>
-            <td class="py-2.5 px-3 text-slate-600">${item.department}</td>
+            <td class="py-2.5 px-3">
+              <p class="font-bold text-slate-900">${item.booth_name}</p>
+              <p class="text-[10px] text-slate-400">${item.department}</p>
+            </td>
+            <td class="py-2.5 px-3 text-slate-700">
+              <p class="font-semibold">${item.leader_name || '---'}</p>
+              <p class="text-[10px] text-slate-400 font-mono">${item.leader_phone || ''}</p>
+            </td>
             <td class="py-2.5 px-3 text-slate-600">10k: ${item.qty_10k} | 20k: ${item.qty_20k} | 50k: ${item.qty_50k}</td>
             <td class="py-2.5 px-3 text-right font-black text-indigo-700">${fmtVnd(item.total_vnd)}</td>
-            <td class="py-2.5 px-3 font-medium text-slate-700">${item.reporter_name}</td>
+            <td class="py-2.5 px-3 font-bold text-indigo-600">${item.reporter_pic || item.reporter_name || '---'}</td>
             <td class="py-2.5 px-3 text-center space-x-1 whitespace-nowrap">
               <button class="edit-booth-btn text-blue-600 hover:text-blue-800 font-bold px-1.5 py-0.5" data-id="${item.id}" data-item='${JSON.stringify(item)}'>Sửa</button>
               <button class="delete-booth-btn text-rose-600 hover:text-rose-800 font-bold px-1.5 py-0.5" data-id="${item.id}">Xóa</button>
@@ -1694,7 +1796,9 @@ ${errMsg}`);
           bQty10k.value = item.qty_10k;
           bQty20k.value = item.qty_20k;
           bQty50k.value = item.qty_50k;
-          bReporterName.value = item.reporter_name;
+          if (bLeaderName) bLeaderName.value = item.leader_name || '';
+          if (bLeaderPhone) bLeaderPhone.value = item.leader_phone || '';
+          if (bReporterPic) bReporterPic.value = item.reporter_pic || item.reporter_name || '';
           bPinWrapper.classList.remove('hidden');
           bEditPin.value = '';
           recalcBoothForm();
@@ -1960,6 +2064,7 @@ ${errMsg}`);
             <td class="py-2.5 px-3 text-slate-600">${item.qty_10k} / ${item.qty_20k} / ${item.qty_50k}</td>
             <td class="py-2.5 px-3 text-right font-black text-blue-700">${fmtVnd(item.total_vnd)}</td>
             <td class="py-2.5 px-3 text-center">${pMethodBadge}</td>
+            <td class="py-2.5 px-3 text-center font-bold text-blue-600">${item.seller_pic || '---'}</td>
             <td class="py-2.5 px-3 text-center">${presaleBadge}</td>
             <td class="py-2.5 px-3 text-center font-extrabold text-emerald-600">${item.granted_plays}</td>
             <td class="py-2.5 px-3 text-center space-x-1 whitespace-nowrap">
