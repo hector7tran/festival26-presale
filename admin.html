@@ -1602,19 +1602,28 @@ ${errMsg}`);
     }
 
     openAddRevenueModalBtn.addEventListener('click', () => {
-      boothSelect.value = '1';
-      autofillBoothLeader();
-      if (bReporterPic) bReporterPic.value = '';
-      boothEditId.value = '';
-      document.getElementById('boothModalTitle').innerHTML = '<i data-lucide="store" class="w-4 h-4 text-indigo-600"></i><span>Báo Cáo Doanh Thu Gian Hàng</span>';
-      bQty10k.value = 0;
-      bQty20k.value = 0;
-      bQty50k.value = 0;
-      bReporterName.value = '';
-      bPinWrapper.classList.add('hidden');
-      recalcBoothForm();
-      boothModal.classList.remove('hidden');
-      lucide.createIcons();
+      try {
+        if (boothSelect) {
+          boothSelect.value = '1';
+          autofillBoothLeader();
+        }
+        if (bReporterPic) bReporterPic.value = '';
+        if (boothEditId) boothEditId.value = '';
+        const titleEl = document.getElementById('boothModalTitle');
+        if (titleEl) {
+          titleEl.innerHTML = '<i data-lucide="store" class="w-4 h-4 text-indigo-600"></i><span>Báo Cáo Doanh Thu Gian Hàng</span>';
+        }
+        if (bQty10k) bQty10k.value = 0;
+        if (bQty20k) bQty20k.value = 0;
+        if (bQty50k) bQty50k.value = 0;
+        if (bPinWrapper) bPinWrapper.classList.add('hidden');
+        recalcBoothForm();
+        if (boothModal) boothModal.classList.remove('hidden');
+        lucide.createIcons();
+      } catch (err) {
+        console.error('Lỗi khi mở modal báo cáo doanh thu:', err);
+        if (boothModal) boothModal.classList.remove('hidden');
+      }
     });
 
     closeBoothModalBtn.addEventListener('click', () => boothModal.classList.add('hidden'));
