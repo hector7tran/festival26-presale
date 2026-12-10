@@ -143,6 +143,13 @@
         </button>
         <button 
           class="nav-tab px-3.5 py-2 rounded-lg text-xs font-bold text-slate-300 hover:text-white flex items-center space-x-1.5 whitespace-nowrap transition" 
+          data-tab="tab-inventory"
+        >
+          <i data-lucide="layers" class="w-4 h-4"></i>
+          <span>Thống Kê Số Phiếu</span>
+        </button>
+        <button 
+          class="nav-tab px-3.5 py-2 rounded-lg text-xs font-bold text-slate-300 hover:text-white flex items-center space-x-1.5 whitespace-nowrap transition" 
           data-tab="tab-history"
         >
           <i data-lucide="history" class="w-4 h-4"></i>
@@ -200,8 +207,23 @@
             </select>
           </div>
 
+                    <!-- Nút Gạt Vendor (Đối Tác Ngoài) -->
+          <div class="flex items-center justify-between p-3 rounded-xl bg-purple-50/70 border border-purple-200">
+            <div>
+              <p class="text-xs font-bold text-purple-900 flex items-center space-x-1.5">
+                <i data-lucide="briefcase" class="w-4 h-4 text-purple-600"></i>
+                <span>Khách Hàng Vendor (Đối Tác Ngoài)</span>
+              </p>
+              <p class="text-[11px] text-purple-700">Bật nếu là Vendor mua phiếu (không cần điền GenID, Tên, Phòng ban)</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="saleVendorToggle" class="sr-only peer">
+              <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600"></div>
+            </label>
+          </div>
+
           <!-- 1. GenID Input & Lookup -->
-          <div>
+          <div id="saleGenIdContainer">
             <label class="block text-xs font-bold uppercase text-slate-500 mb-1">
               Mã Nhân Viên (GenID) <span class="text-rose-500">*</span>
             </label>
@@ -622,6 +644,198 @@
       </div>
     </section>
 
+      <!-- =================================================================== -->
+    <!-- TAB 5: THỐNG KÊ SỐ PHIẾU (TICKET INVENTORY & CIRCULATION) -->
+    <!-- =================================================================== -->
+    <section id="tab-inventory" class="tab-pane hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+        
+        <!-- Header & Action -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900 uppercase tracking-wider flex items-center space-x-2">
+              <i data-lucide="layers" class="w-4 h-4 text-purple-600"></i>
+              <span>Thống Kê Quản Lý Kho & Quay Vòng Phiếu</span>
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">Theo dõi lượng phiếu gốc ban đầu, phiếu đã bán, phiếu nạp quay vòng và tồn kho còn lại</p>
+          </div>
+
+          <button 
+            type="button" 
+            id="openCirculationModalBtn" 
+            class="tap-scale px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs flex items-center justify-center space-x-1.5 shadow-md shadow-purple-500/20"
+          >
+            <i data-lucide="repeat" class="w-4 h-4"></i>
+            <span>+ Add Quay Vòng Phiếu</span>
+          </button>
+        </div>
+
+        <!-- 4 Overview Metric Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <!-- Card 1: Tổng Phiếu Gốc -->
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <p class="text-[11px] font-bold uppercase text-slate-500">Tổng Phiếu Gốc</p>
+            <p id="invTotalBaseTickets" class="text-lg lg:text-xl font-extrabold text-slate-800 mt-1">8,000 tờ</p>
+            <p id="invTotalBaseVnd" class="text-[11px] text-slate-500 font-semibold mt-0.5">260,000,000 đ</p>
+          </div>
+
+          <!-- Card 2: Đã Bán -->
+          <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200">
+            <p class="text-[11px] font-bold uppercase text-blue-800">Phiếu Đã Bán</p>
+            <p id="invTotalSoldTickets" class="text-lg lg:text-xl font-extrabold text-blue-700 mt-1">0 tờ</p>
+            <p id="invTotalSoldVnd" class="text-[11px] text-blue-600 font-semibold mt-0.5">0 đ</p>
+          </div>
+
+          <!-- Card 3: Nạp Quay Vòng -->
+          <div class="p-3.5 rounded-xl bg-purple-50 border border-purple-200">
+            <p class="text-[11px] font-bold uppercase text-purple-800">Phiếu Nạp Quay Vòng</p>
+            <p id="invTotalCircTickets" class="text-lg lg:text-xl font-extrabold text-purple-700 mt-1">0 tờ</p>
+            <p id="invTotalCircVnd" class="text-[11px] text-purple-600 font-semibold mt-0.5">0 đ</p>
+          </div>
+
+          <!-- Card 4: Còn Lại Khả Dụng -->
+          <div id="invRemainingCard" class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+            <p class="text-[11px] font-bold uppercase text-emerald-800">Phiếu Còn Lại</p>
+            <p id="invTotalRemTickets" class="text-lg lg:text-xl font-extrabold text-emerald-700 mt-1">8,000 tờ</p>
+            <p id="invTotalRemVnd" class="text-[11px] text-emerald-600 font-semibold mt-0.5">260,000,000 đ</p>
+          </div>
+        </div>
+
+        <!-- Table Chi Tiết Theo Từng Mệnh Giá -->
+        <div class="space-y-2 pt-2">
+          <h3 class="text-xs font-extrabold uppercase text-slate-800 tracking-wider">
+            Chi Tiết Tồn Kho Theo Mệnh Giá (Phiếu Gốc, Bán & Quay Vòng)
+          </h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-slate-500 uppercase tracking-wider font-bold border-b border-slate-200">
+                  <th class="py-2.5 px-3">Mệnh giá</th>
+                  <th class="py-2.5 px-3">Phiếu Gốc (Tờ / Tiền)</th>
+                  <th class="py-2.5 px-3">Đã Bán (Tờ / Tiền)</th>
+                  <th class="py-2.5 px-3">Quay Vòng (Tờ / Tiền)</th>
+                  <th class="py-2.5 px-3 text-right">Còn Lại (Tờ / Tiền)</th>
+                  <th class="py-2.5 px-3 text-center w-32">Tỷ Lệ Tồn Kho</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 font-medium">
+                <!-- 10,000 đ -->
+                <tr class="hover:bg-slate-50 transition">
+                  <td class="py-2.5 px-3 font-bold text-blue-700 flex items-center space-x-1.5">
+                    <span class="w-6 h-6 rounded-md bg-blue-100 text-blue-800 flex items-center justify-center font-bold text-[10px]">10k</span>
+                    <span>10.000 VNĐ</span>
+                  </td>
+                  <td class="py-2.5 px-3">
+                    <span class="font-bold text-slate-800">2,000</span> tờ <span class="text-slate-400">(20.000.000 đ)</span>
+                  </td>
+                  <td class="py-2.5 px-3">
+                    <span id="invSold10k" class="font-bold text-slate-800">0</span> tờ <span id="invSoldVnd10k" class="text-slate-400">(0 đ)</span>
+                  </td>
+                  <td class="py-2.5 px-3">
+                    <span id="invCirc10k" class="font-bold text-purple-700">+0</span> tờ <span id="invCircVnd10k" class="text-slate-400">(+0 đ)</span>
+                  </td>
+                  <td class="py-2.5 px-3 text-right">
+                    <span id="invRem10k" class="font-black text-emerald-700 text-sm">2,000</span> tờ
+                    <div id="invRemVnd10k" class="text-[10px] text-emerald-600 font-semibold">20.000.000 đ</div>
+                  </td>
+                  <td class="py-2.5 px-3">
+                    <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                      <div id="invBar10k" class="bg-blue-600 h-full rounded-full transition-all duration-500" style="width: 100%"></div>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- 20,000 đ -->
+                <tr class="hover:bg-slate-50 transition">
+                  <td class="py-2.5 px-3 font-bold text-indigo-700 flex items-center space-x-1.5">
+                    <span class="w-6 h-6 rounded-md bg-indigo-100 text-indigo-800 flex items-center justify-center font-bold text-[10px]">20k</span>
+                    <span>20.000 VNĐ</span>
+                  </td>
+                  <td class="py-2.5 px-3">
+                    <span class="font-bold text-slate-800">2,000</span> tờ <span class="text-slate-400">(40.000.000 đ)</span>
+                  </td>
+                  <td class="py-2.5 px-3">
+                    <span id="invSold20k" class="font-bold text-slate-800">0</span> tờ <span id="invSoldVnd20k" class="text-slate-400">(0 đ)</span>
+                  </td>
+                  <td class="py-2.5 px-3">
+                    <span id="invCirc20k" class="font-bold text-purple-700">+0</span> tờ <span id="invCircVnd20k" class="text-slate-400">(+0 đ)</span>
+                  </td>
+                  <td class="py-2.5 px-3 text-right">
+                    <span id="invRem20k" class="font-black text-emerald-700 text-sm">2,000</span> tờ
+                    <div id="invRemVnd20k" class="text-[10px] text-emerald-600 font-semibold">40.000.000 đ</div>
+                  </td>
+                  <td class="py-2.5 px-3">
+                    <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                      <div id="invBar20k" class="bg-indigo-600 h-full rounded-full transition-all duration-500" style="width: 100%"></div>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- 50,000 đ -->
+                <tr class="hover:bg-slate-50 transition">
+                  <td class="py-2.5 px-3 font-bold text-purple-700 flex items-center space-x-1.5">
+                    <span class="w-6 h-6 rounded-md bg-purple-100 text-purple-800 flex items-center justify-center font-bold text-[10px]">50k</span>
+                    <span>50.000 VNĐ</span>
+                  </td>
+                  <td class="py-2.5 px-3">
+                    <span class="font-bold text-slate-800">4,000</span> tờ <span class="text-slate-400">(200.000.000 đ)</span>
+                  </td>
+                  <td class="py-2.5 px-3">
+                    <span id="invSold50k" class="font-bold text-slate-800">0</span> tờ <span id="invSoldVnd50k" class="text-slate-400">(0 đ)</span>
+                  </td>
+                  <td class="py-2.5 px-3">
+                    <span id="invCirc50k" class="font-bold text-purple-700">+0</span> tờ <span id="invCircVnd50k" class="text-slate-400">(+0 đ)</span>
+                  </td>
+                  <td class="py-2.5 px-3 text-right">
+                    <span id="invRem50k" class="font-black text-emerald-700 text-sm">4,000</span> tờ
+                    <div id="invRemVnd50k" class="text-[10px] text-emerald-600 font-semibold">200.000.000 đ</div>
+                  </td>
+                  <td class="py-2.5 px-3">
+                    <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                      <div id="invBar50k" class="bg-purple-600 h-full rounded-full transition-all duration-500" style="width: 100%"></div>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Bảng Lịch Sử Add Quay Vòng Phiếu -->
+        <div class="space-y-2 pt-3 border-t border-slate-100">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold uppercase text-slate-800 tracking-wider flex items-center space-x-1.5">
+              <i data-lucide="history" class="w-4 h-4 text-purple-600"></i>
+              <span>Lịch Sử Các Đợt Nạp Quay Vòng Phiếu</span>
+            </h3>
+            <span id="circHistoryCount" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0 đợt</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-slate-500 uppercase tracking-wider font-bold border-b border-slate-200">
+                  <th class="py-2.5 px-3">Thời gian</th>
+                  <th class="py-2.5 px-3">Ghi chú đợt nạp</th>
+                  <th class="py-2.5 px-3 text-center">Vé 10k</th>
+                  <th class="py-2.5 px-3 text-center">Vé 20k</th>
+                  <th class="py-2.5 px-3 text-center">Vé 50k</th>
+                  <th class="py-2.5 px-3 text-right">Tổng tiền nạp</th>
+                  <th class="py-2.5 px-3 text-center">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="circHistoryTableBody" class="divide-y divide-slate-100">
+                <tr>
+                  <td colspan="7" class="py-6 text-center text-slate-400 italic">Chưa có đợt nạp quay vòng phiếu nào.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
   </main>
 
   <!-- FOOTER -->
@@ -889,6 +1103,66 @@
       <button id="dismissQrBtn" class="tap-scale w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-md">
         Đã Chuyển Khoản Xong
       </button>
+    </div>
+  </div>
+
+    <!-- 7. Modal Add Quay Vòng Phiếu -->
+  <div id="circulationModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4 border border-slate-100">
+      <div class="border-b border-slate-100 pb-2.5 flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-slate-900 flex items-center space-x-1.5">
+          <i data-lucide="repeat" class="w-4 h-4 text-purple-600"></i>
+          <span>Add Quay Vòng Phiếu</span>
+        </h3>
+        <button id="closeCircModalBtn" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <form id="circulationForm" class="space-y-3 text-xs">
+        <p class="text-slate-500">Nhập số tờ phiếu thu hồi cần nạp quay vòng lại vào kho khả dụng:</p>
+
+        <!-- Nhập số lượng vé quay vòng -->
+        <div class="p-3 rounded-xl bg-purple-50/50 border border-purple-100 space-y-2">
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <span class="text-[10px] text-slate-500 font-bold">Vé 10k (tờ):</span>
+              <input type="number" id="circQty10k" min="0" value="0" class="circ-qty w-full py-1.5 px-2 rounded-lg border border-slate-300 font-bold text-center outline-none">
+            </div>
+            <div>
+              <span class="text-[10px] text-slate-500 font-bold">Vé 20k (tờ):</span>
+              <input type="number" id="circQty20k" min="0" value="0" class="circ-qty w-full py-1.5 px-2 rounded-lg border border-slate-300 font-bold text-center outline-none">
+            </div>
+            <div>
+              <span class="text-[10px] text-slate-500 font-bold">Vé 50k (tờ):</span>
+              <input type="number" id="circQty50k" min="0" value="0" class="circ-qty w-full py-1.5 px-2 rounded-lg border border-slate-300 font-bold text-center outline-none">
+            </div>
+          </div>
+          <div class="flex justify-between items-baseline pt-1 border-t border-purple-200">
+            <span class="font-bold text-slate-700">Tổng giá trị nạp:</span>
+            <span id="circTotalVndDisplay" class="font-black text-purple-700 text-sm">0 đ</span>
+          </div>
+        </div>
+
+        <!-- Ghi chú đợt nạp -->
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Ghi Chú / Đợt Nạp</label>
+          <input type="text" id="circNote" placeholder="VD: Thu hồi gian hàng đợt 1..." class="w-full py-2 px-3 rounded-xl border border-slate-300 font-semibold outline-none">
+        </div>
+
+        <!-- Mật khẩu xác nhận (trang@2026) -->
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Mật Khẩu Xác Nhận <span class="text-rose-500">*</span></label>
+          <input type="password" id="circPassword" placeholder="Nhập mật khẩu..." class="w-full py-2 px-3 rounded-xl border border-slate-300 font-bold outline-none" required>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button type="button" id="cancelCircModalBtn" class="tap-scale py-2.5 px-3 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs">
+            Hủy Bỏ
+          </button>
+          <button type="submit" id="submitCircBtn" class="tap-scale py-2.5 px-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-md shadow-purple-500/20">
+            Xác Nhận Nạp
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1222,6 +1496,7 @@
         if (tabId === 'tab-stats') loadDashboardStats();
         if (tabId === 'tab-booth') loadBoothRevenues();
         if (tabId === 'tab-history') loadSalesHistory();
+        if (tabId === 'tab-inventory') loadTicketInventory();
       });
     });
 
@@ -1421,15 +1696,24 @@
         return;
       }
 
-      const genId = saleGenId.value.trim();
-      if (!genId) {
+      const isVendor = saleVendorToggle ? saleVendorToggle.checked : false;
+      const genId = isVendor ? 'VENDOR' : saleGenId.value.trim();
+      if (!isVendor && !genId) {
         showGlobalAlert('Vui lòng nhập mã GenID nhân viên!', 'error');
         saleGenId.focus();
         return;
       }
 
-      // Tự động tra cứu GenID ngay lúc bấm nếu chưa tìm hoặc đổi số mới
-      if (!selectedEmployee || selectedEmployee.genId !== genId) {
+      const isVendorMode = saleVendorToggle ? saleVendorToggle.checked : false;
+
+      // Nếu là Vendor, tự động gán thông tin Vendor mà không cần tra cứu GenID
+      if (isVendorMode) {
+        selectedEmployee = {
+          genId: 'VENDOR',
+          name: 'Khách Hàng Vendor',
+          department: 'Vendor Ngoài'
+        };
+      } else if (!selectedEmployee || selectedEmployee.genId !== genId) {
         try {
           openConfirmSaleModalBtn.disabled = true;
           openConfirmSaleModalBtn.innerHTML = '<span class="inline-block animate-spin mr-1">⏳</span> Đang kiểm tra GenID...';
@@ -1895,6 +2179,7 @@ ${errMsg}`);
         showGlobalAlert('✅ Đã xóa dữ liệu thành công!', 'success');
         if (pendingAction.type === 'delete_booth') loadBoothRevenues();
         if (pendingAction.type === 'delete_sale') loadSalesHistory();
+        if (pendingAction.type === 'delete_circ') loadTicketInventory();
         loadDashboardStats();
       } else {
         alert('Mã PIN không chính xác!');
@@ -2107,6 +2392,384 @@ ${errMsg}`);
       );
       renderSalesHistory(filtered);
     });
+
+    
+    // ===================================================================
+    // VENDOR TOGGLE LOGIC
+    // ===================================================================
+    const saleVendorToggle = document.getElementById('saleVendorToggle');
+    const saleGenIdContainer = document.getElementById('saleGenIdContainer');
+
+    function applyVendorState() {
+      const isVendor = saleVendorToggle ? saleVendorToggle.checked : false;
+      if (isVendor) {
+        if (saleGenId) {
+          saleGenId.value = 'VENDOR';
+          saleGenId.disabled = true;
+        }
+        if (saleLookupBtn) saleLookupBtn.disabled = true;
+        if (saleEmpName) saleEmpName.textContent = 'Khách Hàng Vendor (Đối Tác Ngoài)';
+        if (saleEmpDept) saleEmpDept.textContent = 'Vendor Ngoài';
+        if (saleEmployeeBox) saleEmployeeBox.classList.add('bg-purple-50/70', 'border-purple-200');
+        selectedEmployee = {
+          genId: 'VENDOR',
+          name: 'Khách Hàng Vendor',
+          department: 'Vendor Ngoài'
+        };
+      } else {
+        if (saleGenId) {
+          if (saleGenId.value === 'VENDOR') saleGenId.value = '';
+          saleGenId.disabled = false;
+        }
+        if (saleLookupBtn) saleLookupBtn.disabled = false;
+        if (saleEmployeeBox) saleEmployeeBox.classList.remove('bg-purple-50/70', 'border-purple-200');
+        if (selectedEmployee && selectedEmployee.genId === 'VENDOR') {
+          selectedEmployee = null;
+          if (saleEmpName) saleEmpName.textContent = 'Chưa chọn nhân viên';
+          if (saleEmpDept) saleEmpDept.textContent = '---';
+        }
+      }
+    }
+
+    if (saleVendorToggle) {
+      saleVendorToggle.addEventListener('change', applyVendorState);
+    }
+
+    // ===================================================================
+    // THỐNG KÊ SỐ PHIẾU (TICKET INVENTORY) LOGIC
+    // ===================================================================
+    // Phiếu gốc ban đầu:
+    // 10,000đ: 2,000 tờ (20,000,000đ)
+    // 20,000đ: 2,000 tờ (40,000,000đ)
+    // 50,000đ: 4,000 tờ (200,000,000đ)
+    const BASE_STOCK = {
+      q10k: 2000,
+      q20k: 2000,
+      q50k: 4000,
+      totalTickets: 8000,
+      v10k: 20000000,
+      v20k: 40000000,
+      v50k: 200000000,
+      totalVnd: 260000000
+    };
+
+    // DOM Elements for Inventory
+    const invTotalBaseTickets = document.getElementById('invTotalBaseTickets');
+    const invTotalBaseVnd = document.getElementById('invTotalBaseVnd');
+    const invTotalSoldTickets = document.getElementById('invTotalSoldTickets');
+    const invTotalSoldVnd = document.getElementById('invTotalSoldVnd');
+    const invTotalCircTickets = document.getElementById('invTotalCircTickets');
+    const invTotalCircVnd = document.getElementById('invTotalCircVnd');
+    const invTotalRemTickets = document.getElementById('invTotalRemTickets');
+    const invTotalRemVnd = document.getElementById('invTotalRemVnd');
+    const invRemainingCard = document.getElementById('invRemainingCard');
+
+    const invSold10k = document.getElementById('invSold10k');
+    const invSoldVnd10k = document.getElementById('invSoldVnd10k');
+    const invCirc10k = document.getElementById('invCirc10k');
+    const invCircVnd10k = document.getElementById('invCircVnd10k');
+    const invRem10k = document.getElementById('invRem10k');
+    const invRemVnd10k = document.getElementById('invRemVnd10k');
+    const invBar10k = document.getElementById('invBar10k');
+
+    const invSold20k = document.getElementById('invSold20k');
+    const invSoldVnd20k = document.getElementById('invSoldVnd20k');
+    const invCirc20k = document.getElementById('invCirc20k');
+    const invCircVnd20k = document.getElementById('invCircVnd20k');
+    const invRem20k = document.getElementById('invRem20k');
+    const invRemVnd20k = document.getElementById('invRemVnd20k');
+    const invBar20k = document.getElementById('invBar20k');
+
+    const invSold50k = document.getElementById('invSold50k');
+    const invSoldVnd50k = document.getElementById('invSoldVnd50k');
+    const invCirc50k = document.getElementById('invCirc50k');
+    const invCircVnd50k = document.getElementById('invCircVnd50k');
+    const invRem50k = document.getElementById('invRem50k');
+    const invRemVnd50k = document.getElementById('invRemVnd50k');
+    const invBar50k = document.getElementById('invBar50k');
+
+    const circHistoryCount = document.getElementById('circHistoryCount');
+    const circHistoryTableBody = document.getElementById('circHistoryTableBody');
+
+    // Circulation Modal DOM
+    const openCirculationModalBtn = document.getElementById('openCirculationModalBtn');
+    const circulationModal = document.getElementById('circulationModal');
+    const closeCircModalBtn = document.getElementById('closeCircModalBtn');
+    const cancelCircModalBtn = document.getElementById('cancelCircModalBtn');
+    const circulationForm = document.getElementById('circulationForm');
+    const circQty10k = document.getElementById('circQty10k');
+    const circQty20k = document.getElementById('circQty20k');
+    const circQty50k = document.getElementById('circQty50k');
+    const circTotalVndDisplay = document.getElementById('circTotalVndDisplay');
+    const circNote = document.getElementById('circNote');
+    const circPassword = document.getElementById('circPassword');
+
+    function recalcCirculationForm() {
+      const q10 = Math.max(0, parseInt(circQty10k ? circQty10k.value : 0, 10) || 0);
+      const q20 = Math.max(0, parseInt(circQty20k ? circQty20k.value : 0, 10) || 0);
+      const q50 = Math.max(0, parseInt(circQty50k ? circQty50k.value : 0, 10) || 0);
+      const total = (q10 * 10000) + (q20 * 20000) + (q50 * 50000);
+      if (circTotalVndDisplay) circTotalVndDisplay.textContent = fmtVnd(total);
+    }
+
+    document.querySelectorAll('.circ-qty').forEach(inp => {
+      inp.addEventListener('input', recalcCirculationForm);
+    });
+
+    if (openCirculationModalBtn) {
+      openCirculationModalBtn.addEventListener('click', () => {
+        if (circQty10k) circQty10k.value = 0;
+        if (circQty20k) circQty20k.value = 0;
+        if (circQty50k) circQty50k.value = 0;
+        if (circNote) circNote.value = '';
+        if (circPassword) circPassword.value = '';
+        recalcCirculationForm();
+        if (circulationModal) circulationModal.classList.remove('hidden');
+      });
+    }
+
+    if (closeCircModalBtn) closeCircModalBtn.addEventListener('click', () => circulationModal.classList.add('hidden'));
+    if (cancelCircModalBtn) cancelCircModalBtn.addEventListener('click', () => circulationModal.classList.add('hidden'));
+
+    // Helper lưu/đọc circulations cục bộ cho Live Server
+    if (!Storage.getCirculations) {
+      Storage.getCirculations = function() {
+        try { return JSON.parse(localStorage.getItem('sehc_ticket_circulations') || '[]'); } catch (e) { return []; }
+      };
+      Storage.saveCirculations = function(arr) {
+        localStorage.setItem('sehc_ticket_circulations', JSON.stringify(arr));
+      };
+    }
+
+    async function loadTicketInventory() {
+      // 1. Lấy danh sách giao dịch bán vé
+      let sales = [];
+      try {
+        const resSales = await safeFetchJson('/api/sales');
+        if (resSales.ok && resSales.data && resSales.data.sales) {
+          sales = resSales.data.sales;
+        }
+      } catch (e) {}
+      if (sales.length === 0) {
+        sales = Storage.getSales().filter(s => !s.is_deleted);
+      }
+
+      // 2. Lấy danh sách nạp quay vòng
+      let circs = [];
+      try {
+        const resCircs = await safeFetchJson('/api/ticket-circulations');
+        if (resCircs.ok && resCircs.data && resCircs.data.circulations) {
+          circs = resCircs.data.circulations;
+        }
+      } catch (e) {}
+      if (circs.length === 0) {
+        circs = Storage.getCirculations();
+      }
+
+      // 3. Tính toán tổng bán
+      let sold10 = 0, sold20 = 0, sold50 = 0;
+      sales.forEach(s => {
+        sold10 += Number(s.qty_10k || 0);
+        sold20 += Number(s.qty_20k || 0);
+        sold50 += Number(s.qty_50k || 0);
+      });
+      const totalSoldTickets = sold10 + sold20 + sold50;
+      const totalSoldVnd = (sold10 * 10000) + (sold20 * 20000) + (sold50 * 50000);
+
+      // 4. Tính toán tổng quay vòng
+      let circ10 = 0, circ20 = 0, circ50 = 0;
+      circs.forEach(c => {
+        circ10 += Number(c.qty_10k || 0);
+        circ20 += Number(c.qty_20k || 0);
+        circ50 += Number(c.qty_50k || 0);
+      });
+      const totalCircTickets = circ10 + circ20 + circ50;
+      const totalCircVnd = (circ10 * 10000) + (circ20 * 20000) + (circ50 * 50000);
+
+      // 5. Tính toán tồn kho còn lại: Còn lại = Gốc + Quay vòng - Đã bán
+      const rem10 = BASE_STOCK.q10k + circ10 - sold10;
+      const rem20 = BASE_STOCK.q20k + circ20 - sold20;
+      const rem50 = BASE_STOCK.q50k + circ50 - sold50;
+      const remVnd10 = rem10 * 10000;
+      const remVnd20 = rem20 * 20000;
+      const remVnd50 = rem50 * 50000;
+
+      const totalRemTickets = rem10 + rem20 + rem50;
+      const totalRemVnd = remVnd10 + remVnd20 + remVnd50;
+
+      // 6. Hiển thị lên UI Overview Cards
+      if (invTotalSoldTickets) invTotalSoldTickets.textContent = `${totalSoldTickets.toLocaleString('vi-VN')} tờ`;
+      if (invTotalSoldVnd) invTotalSoldVnd.textContent = fmtVnd(totalSoldVnd);
+
+      if (invTotalCircTickets) invTotalCircTickets.textContent = `+${totalCircTickets.toLocaleString('vi-VN')} tờ`;
+      if (invTotalCircVnd) invTotalCircVnd.textContent = `+${fmtVnd(totalCircVnd)}`;
+
+      if (invTotalRemTickets) invTotalRemTickets.textContent = `${totalRemTickets.toLocaleString('vi-VN')} tờ`;
+      if (invTotalRemVnd) invTotalRemVnd.textContent = fmtVnd(totalRemVnd);
+
+      if (invRemainingCard) {
+        if (totalRemTickets <= 0) {
+          invRemainingCard.className = 'p-3.5 rounded-xl bg-rose-50 border border-rose-200';
+        } else {
+          invRemainingCard.className = 'p-3.5 rounded-xl bg-emerald-50 border border-emerald-200';
+        }
+      }
+
+      // 7. Hiển thị bảng chi tiết
+      if (invSold10k) invSold10k.textContent = sold10.toLocaleString('vi-VN');
+      if (invSoldVnd10k) invSoldVnd10k.textContent = `(${fmtVnd(sold10 * 10000)})`;
+      if (invCirc10k) invCirc10k.textContent = `+${circ10.toLocaleString('vi-VN')}`;
+      if (invCircVnd10k) invCircVnd10k.textContent = `(+${fmtVnd(circ10 * 10000)})`;
+      if (invRem10k) invRem10k.textContent = rem10.toLocaleString('vi-VN');
+      if (invRemVnd10k) invRemVnd10k.textContent = fmtVnd(remVnd10);
+      if (invBar10k) {
+        const max10 = BASE_STOCK.q10k + circ10;
+        const pct10 = max10 > 0 ? Math.max(0, Math.min(100, Math.round((rem10 / max10) * 100))) : 0;
+        invBar10k.style.width = pct10 + '%';
+      }
+
+      if (invSold20k) invSold20k.textContent = sold20.toLocaleString('vi-VN');
+      if (invSoldVnd20k) invSoldVnd20k.textContent = `(${fmtVnd(sold20 * 20000)})`;
+      if (invCirc20k) invCirc20k.textContent = `+${circ20.toLocaleString('vi-VN')}`;
+      if (invCircVnd20k) invCircVnd20k.textContent = `(+${fmtVnd(circ20 * 20000)})`;
+      if (invRem20k) invRem20k.textContent = rem20.toLocaleString('vi-VN');
+      if (invRemVnd20k) invRemVnd20k.textContent = fmtVnd(remVnd20);
+      if (invBar20k) {
+        const max20 = BASE_STOCK.q20k + circ20;
+        const pct20 = max20 > 0 ? Math.max(0, Math.min(100, Math.round((rem20 / max20) * 100))) : 0;
+        invBar20k.style.width = pct20 + '%';
+      }
+
+      if (invSold50k) invSold50k.textContent = sold50.toLocaleString('vi-VN');
+      if (invSoldVnd50k) invSoldVnd50k.textContent = `(${fmtVnd(sold50 * 50000)})`;
+      if (invCirc50k) invCirc50k.textContent = `+${circ50.toLocaleString('vi-VN')}`;
+      if (invCircVnd50k) invCircVnd50k.textContent = `(+${fmtVnd(circ50 * 50000)})`;
+      if (invRem50k) invRem50k.textContent = rem50.toLocaleString('vi-VN');
+      if (invRemVnd50k) invRemVnd50k.textContent = fmtVnd(remVnd50);
+      if (invBar50k) {
+        const max50 = BASE_STOCK.q50k + circ50;
+        const pct50 = max50 > 0 ? Math.max(0, Math.min(100, Math.round((rem50 / max50) * 100))) : 0;
+        invBar50k.style.width = pct50 + '%';
+      }
+
+      // 8. Render Bảng Lịch Sử Nạp Quay Vòng
+      if (circHistoryCount) circHistoryCount.textContent = `${circs.length} đợt`;
+      if (circHistoryTableBody) {
+        if (circs.length === 0) {
+          circHistoryTableBody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400 italic">Chưa có đợt nạp quay vòng phiếu nào.</td></tr>';
+        } else {
+          circHistoryTableBody.innerHTML = circs.map(c => {
+            const d = new Date(c.created_at);
+            const timeStr = d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
+            return `
+              <tr class="hover:bg-slate-50 transition">
+                <td class="py-2.5 px-3 font-mono text-slate-500">${timeStr}</td>
+                <td class="py-2.5 px-3 font-bold text-slate-800">${c.note || 'Nạp quay vòng phiếu'}</td>
+                <td class="py-2.5 px-3 text-center font-bold text-blue-700">+${(c.qty_10k || 0).toLocaleString('vi-VN')}</td>
+                <td class="py-2.5 px-3 text-center font-bold text-indigo-700">+${(c.qty_20k || 0).toLocaleString('vi-VN')}</td>
+                <td class="py-2.5 px-3 text-center font-bold text-purple-700">+${(c.qty_50k || 0).toLocaleString('vi-VN')}</td>
+                <td class="py-2.5 px-3 text-right font-black text-purple-700">${fmtVnd(c.total_vnd)}</td>
+                <td class="py-2.5 px-3 text-center">
+                  <button class="delete-circ-btn text-rose-600 hover:text-rose-800 font-bold px-1.5 py-0.5" data-id="${c.id}">Xóa</button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+
+          // Gán sự kiện xóa đợt quay vòng
+          document.querySelectorAll('.delete-circ-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const id = btn.getAttribute('data-id');
+              pendingAction = { type: 'delete_circ', id };
+              actionPinTitle.textContent = 'Xác Nhận Xóa Đợt Nạp Quay Vòng';
+              actionPinDesc.textContent = 'Nhập mật khẩu xác nhận (trang@2026)';
+              actionPinInput.value = '';
+              actionPinModal.classList.remove('hidden');
+            });
+          });
+        }
+      }
+    }
+
+    // Submit form nạp quay vòng phiếu
+    if (circulationForm) {
+      circulationForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const q10 = Math.max(0, parseInt(circQty10k ? circQty10k.value : 0, 10) || 0);
+        const q20 = Math.max(0, parseInt(circQty20k ? circQty20k.value : 0, 10) || 0);
+        const q50 = Math.max(0, parseInt(circQty50k ? circQty50k.value : 0, 10) || 0);
+        const note = circNote ? circNote.value.trim() : '';
+        const password = circPassword ? circPassword.value.trim() : '';
+
+        if ((q10 + q20 + q50) <= 0) {
+          alert('Vui lòng nhập số lượng vé cần quay vòng (> 0 tờ)!');
+          return;
+        }
+        if (!password) {
+          alert('Vui lòng nhập mật khẩu xác nhận!');
+          if (circPassword) circPassword.focus();
+          return;
+        }
+
+        const submitBtn = document.getElementById('submitCircBtn');
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Đang lưu...';
+        }
+
+        let savedOk = false;
+        let errMsg = '';
+
+        // 1. Thử gọi qua API backend Vercel
+        try {
+          const res = await safeFetchJson('/api/ticket-circulations', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ qty10k: q10, qty20k: q20, qty50k: q50, note, password })
+          });
+          if (res.ok && res.data && res.data.success) {
+            savedOk = true;
+          } else if (res.data && res.data.message) {
+            errMsg = res.data.message;
+          }
+        } catch (err) {
+          errMsg = err.message;
+        }
+
+        // 2. Local Fallback cho Live Server
+        if (!savedOk && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost')) {
+          if (password === 'trang@2026') {
+            const curCircs = Storage.getCirculations();
+            curCircs.unshift({
+              id: 'circ_local_' + Date.now(),
+              qty_10k: q10,
+              qty_20k: q20,
+              qty_50k: q50,
+              total_vnd: (q10 * 10000) + (q20 * 20000) + (q50 * 50000),
+              note: note || 'Nạp quay vòng phiếu',
+              created_at: new Date().toISOString()
+            });
+            Storage.saveCirculations(curCircs);
+            savedOk = true;
+          } else {
+            errMsg = 'Mật khẩu xác nhận không chính xác!';
+          }
+        }
+
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Xác Nhận Nạp';
+        }
+
+        if (savedOk) {
+          if (circulationModal) circulationModal.classList.add('hidden');
+          showGlobalAlert(`✅ Đã nạp thành công quay vòng ${(q10+q20+q50).toLocaleString('vi-VN')} tờ phiếu vào kho!`, 'success');
+          loadTicketInventory();
+        } else {
+          alert(errMsg || 'Mật khẩu xác nhận không chính xác!');
+        }
+      });
+    }
 
     // Load initial data
         async function checkSupabaseHealth() {
